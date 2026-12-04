@@ -31,6 +31,7 @@ from ..common.dpop import make_proof
 
 JWT_BEARER = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
 CIBA_GRANT = "urn:openid:params:grant-type:ciba"
+JWT_BEARER_GRANT = "urn:ietf:params:oauth:grant-type:jwt-bearer"
 
 
 class ValetError(Exception):
@@ -168,6 +169,15 @@ class ValetClient:
         self._store_tokens(body)
         if not self.session.details:     # the token server could not say what was granted (no RAR): ask the bank
             self.session.details = (await self.grant()).get("authorization_details", [])
+        return self.session
+
+    async def connect_as_employee(self, id_jag: str) -> Session:
+        """A business customer's agent, signed in through the company's own IdP (Okta Cross App Access and others):
+        present the ID-JAG the IdP issued for this bank and get a DPoP-bound access token under the company's standing
+        mandate. There is no refresh token: when the token expires, get a fresh ID-JAG from the IdP and call this
+        again. See docs/idjag.md."""
+        body = await self._post_form("/token", {"grant_type": JWT_BEARER_GRANT, "assertion": id_jag}, dpop=True)
+        self._store_tokens(body)
         return self.session
 
     async def grant(self) -> dict[str, Any]:

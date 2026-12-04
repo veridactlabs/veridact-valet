@@ -212,6 +212,8 @@ The bank app and online banking get an **Agent access** page listing each connec
 
 For Copilot and Gemini Enterprise, a company administrator grants the mandate on company accounts. The mandate can never exceed the administrator's own entitlements, and payment mandates follow the bank's existing dual-control rules: a second authoriser approves the mandate, and payments still need approval per the company's mandate rules.
 
+**Company agents through the company's own IdP (ID-JAG, Okta Cross App Access).** A company's agent can also reach the bank with an Identity Assertion JWT Authorization Grant from the company's IdP, naming the employee. On Valet's direct API this is built ([ID-JAG](idjag.md)): the company's standing mandate applies, the employee must be on the company's list, and receipts name them. For this gateway, the bank's IdP would accept the ID-JAG and put the mandate id in its token, as for any native-mode token; the rules are the same.
+
 ### Open points
 
 - [ ] Joint accounts: does one holder's consent suffice, or do both need to agree?

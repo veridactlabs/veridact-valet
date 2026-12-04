@@ -22,6 +22,7 @@ from . import levels as L
 from . import mandate
 from .authz import _payment_summary, payment_detail
 from .context import Bank, OAuthError
+from .idjag import current_user
 from .registry import RegistryUnavailable
 from .payments import HELD
 
@@ -99,6 +100,10 @@ def router(bank: Bank) -> APIRouter:
             if grant["jkt"] != jkt:
                 raise OAuthError("invalid_token", "token is bound to a different key from this grant", 401)
         caller = Caller(claims, grant)
+        user = claims.get("valet_user") if claims.get("iss") == bank.cfg.issuer and not claims.get("external") else None
+        holder = current_user.get()
+        if user and holder is not None:
+            holder.update(user)       # every receipt written for this request names the employee (receipts.py)
         why = bank.denied(claims["client_id"], jkt)
         if why:
             receipt(caller, request.url.path, "refused", "refused", reason="denylisted")
