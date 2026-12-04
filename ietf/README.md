@@ -4,8 +4,11 @@
 
 | File | Use |
 | --- | --- |
-| `draft-craig-oauth-rar-payment-mandates-00.xml` | The source (RFCXML v3). Upload this one |
+| `draft-craig-oauth-rar-payment-mandates-00.xml` | As published on 17 November 2026. Do not edit |
+| `draft-craig-oauth-rar-payment-mandates-01.xml` | The next revision (RFCXML v3), not yet submitted. Upload this one |
 | `.txt`, `.html` | Built with `xml2rfc --v3 --text --html` (xml2rfc 3.35) |
+
+**What -01 adds:** a section on mandates used through an Identity Assertion JWT Authorization Grant (ID-JAG; Okta's Cross App Access), for organisations whose agents act for their staff; receipt members `instructing_user` and `instructing_user_issuer`; matching security considerations; the repository's new home. Its Document History appendix lists the changes.
 
 ## How the draft maps to Valet
 
@@ -17,13 +20,14 @@
 | `limits.per_period` (`period`: day, week, month) | `limits.per_month` (month only) |
 | reasons `every_payment`, `over_period_count`, `over_period_limit` | `approved_payer`, `over_monthly_count`, `over_monthly_limit` |
 | receipt `payment` kept outside the chain | still `detail`, inside the chain |
+| receipt `instructing_user`, `instructing_user_issuer` (-01) | same names ([docs/idjag.md](../docs/idjag.md)) |
 
 When the draft settles, the profile adopts its names and keeps the old ones as aliases.
 
 ## Submitting
 
 1. Sign in to the Datatracker (create an account first if needed).
-2. Upload the `.xml` at https://datatracker.ietf.org/submit/. The tool runs idnits; fix anything it flags and upload again.
+2. Upload the newest `.xml` at https://datatracker.ietf.org/submit/. The tool runs idnits; fix anything it flags and upload again.
 3. Confirm the submission from the email the Datatracker sends to the author address.
 4. Announce it on oauth@ietf.org with a short note: the problem, the relationship to the transaction challenge draft, a link to the running code, and a request for review. Copy the challenge draft's authors.
 5. Ask the OAuth chairs for a few minutes at the next interim or IETF meeting.

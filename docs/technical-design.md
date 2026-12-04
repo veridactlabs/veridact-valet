@@ -636,7 +636,7 @@ Keycloak's row was confirmed against a running Keycloak 26.4.0: its metadata adv
 - **Keycloak.** Both modes run end to end on Keycloak 26.4.0. Federated: the realm file in the repo and `docker-compose.keycloak.yml`. Native: the Valet extension (`extensions/keycloak-valet`, Java). After Keycloak signs the customer in, it hands them to Valet's consent screen with a signed ticket that carries the agent's `dpop_jkt` (Keycloak 26.4 accepts the parameter on the pushed request and binds its authorisation code to it). Valet binds the grant to that key at consent. Keycloak then checks Valet's signed answer, and puts the grant id in the agent's DPoP-bound tokens as `valet_grant`. RAR is not needed, because the customer's choice is made on Valet's screen. Approvals stay with Valet's CIBA, which only issues to the bound key.
 - **PingFederate.** Native, with the consent hand-off, is the chosen route for the first bank POC, so PingFederate issues the agent's tokens and Valet keeps consent, mandates and enforcement. It needs an access-token mapping for the grant claim, a policy step that hands the customer to Valet's consent screen and reads the signed result (the equivalent of the Keycloak extension), and CIBA with the bank's push authenticator or Valet's own. To confirm on the bank's version: PAR, DPoP, `dpop_jkt` (authorisation code binding), and whether a policy step can read the thumbprint to pass to Valet. If it cannot out of the box, Valet supplies a PingFederate adapter that does. Until that is proven, the fallback is federated mode; binding at first use is not available outside a demo.
 - **Microsoft Entra ID and Entra External ID.** Federated: Entra stays the customer identity provider, and Valet's authorisation server adds the agent features Entra does not provide.
-- **Okta.** Federated, because RAR is not documented. DPoP and CIBA exist, so revisit native mode if RAR arrives.
+- **Okta.** Federated, because RAR is not documented. DPoP and CIBA exist, so revisit native mode if RAR arrives. Separately, a *business customer's* Okta can be a source of ID-JAGs (Cross App Access): see §12.1.
 
 **The native-mode hook, by pattern.** Each IdP needs one small piece so that Valet holds the grant and the IdP's tokens carry its id:
 
@@ -660,6 +660,16 @@ Whichever pattern, the IdP tells Valet about disconnects made in its own account
 The extension uses Keycloak's internal authenticator and protocol-mapper SPIs, as every custom extension of these kinds does, so it needs re-testing on each Keycloak upgrade. The PoC hand-off uses one shared HS256 secret in both directions; production should use asymmetric keys, each side verifying the other's JWKS.
 
 **Sources:** [Auth0 Highly Regulated Identity](https://auth0.com/docs/secure/highly-regulated-identity), [Auth0 CIBA](https://auth0.com/docs/get-started/authentication-and-authorization-flow/client-initiated-backchannel-authentication-flow/user-authorization-with-ciba), [Auth0 DPoP](https://auth0.com/docs/secure/sender-constraining/demonstrating-proof-of-possession-dpop), [Keycloak 26.4 DPoP support](https://www.keycloak.org/2025/10/dpop-support-26-4), [Okta CIBA](https://developer.okta.com/blog/2025/07/31/ciba-okta), [Okta DPoP](https://developer.okta.com/docs/guides/dpop/nonoktaresourceserver/main/), [Curity DPoP](https://curity.io/docs/identity-server/profiles/token-profile/clients/client-config/dpop), [Curity CIBA certification](https://curity.io/news/certified-ciba-compliance/).
+
+### 12.1 Business customers' own identity providers: ID-JAG
+
+**A business customer's agent can present an Identity Assertion JWT Authorization Grant (ID-JAG) from the company's own IdP.** Okta ships this as Cross App Access (XAA); the draft is `draft-ietf-oauth-identity-assertion-authz-grant`. Valet's token endpoint accepts it with the jwt-bearer grant (`valet/bank/idjag.py`), so the company's staff need no bank login and the agent needs no shared API key. The full design is in [ID-JAG](idjag.md).
+
+- **The assertion says who; the mandate says what.** The company's authorised signatory approves a standing mandate for the agent once, on the consent screen, bound to the agent's DPoP key. The ID-JAG names the employee. It never creates or widens a mandate, and may narrow it.
+- **Trust is per company.** The bank onboards each company IdP (`VALET_ID_JAG`) for one business customer, with the employees (subject or email) and, optionally, the agents the company allows.
+- **Same enforcement.** The access token is Valet's DPoP-bound token for the mandate, with a `valet_user` claim. Every check in §5 applies, and every receipt names the employee as erasable personal data (§8).
+- **No refresh token** (draft section 4.4.4). Disabling an employee in the company's IdP stops them within one access token's life; pausing the mandate stops the agent on its next call.
+- **Not yet:** per-employee limits, native mode (the bank's IdP accepting the ID-JAG), and the MCP gateway path.
 
 ## 13. Proof of concept
 

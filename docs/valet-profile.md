@@ -160,9 +160,10 @@ Every decision writes a receipt: allowed, refused, held for approval, declined b
 | `policy` | The bank's policy reference and the hash of the policy document in force | Built |
 | `personal.intent` | Salted hash of the mandate's purpose | Built |
 | `personal.agent_supplied_instruction` | Salted hash of what the agent says it was asked to do, labelled as the agent's words. Never trusted, never used to decide | Built |
+| `instructing_user_issuer`, `personal.instructing_user` | For a business customer's agent using an ID-JAG: the company IdP that asserted the employee, and a salted hash of who they are ([ID-JAG](idjag.md)) | Built |
 | `detail` | Payee name, account, amount and reference | Built (still inside the chain) |
 
-**Personal data outside the chain (POPIA).** Free text that can identify a person or describe their affairs is never written into the chained record. That covers the purpose and the agent's instruction. The record holds a salted hash. The value and its salt are kept in a separate table, `receipt_personal`, that the bank can erase for a grant (`erase_personal`) without breaking the chain. A dispute can check a disclosed value against the chained hash with its salt (`personal(seq)`). Evidence packs (Technical design §8.3) carry the hashes, not the values.
+**Personal data outside the chain (POPIA).** Free text that can identify a person or describe their affairs is never written into the chained record. That covers the purpose, the agent's instruction and, for business customers, the employee who instructed the agent. The record holds a salted hash. The value and its salt are kept in a separate table, `receipt_personal`, that the bank can erase for a grant (`erase_personal`) without breaking the chain. A dispute can check a disclosed value against the chained hash with its salt (`personal(seq)`). Evidence packs (Technical design §8.3) carry the hashes, not the values.
 
 **Specified, not yet built:**
 - Move `detail` (payee names and account numbers) into the same erasable store, leaving pseudonymous ids in the chain.
@@ -181,7 +182,7 @@ A test in the suite fails if a reason is added to `mandate.REASONS` without its 
 
 ## 8. Standards
 
-**Valet is aligned with emerging OAuth agent work, not built on it, and its profile fills gaps that work leaves open.** The OAuth working group has many individual drafts on AI agents. As far as we can find, none has been adopted, and none defines banking constraints or signed per-action evidence. Valet's design review (9 November 2026) found exactly those two gaps.
+**Valet is aligned with emerging OAuth agent work, not built on it, and its profile fills gaps that work leaves open.** The OAuth working group has many individual drafts on AI agents. As far as we can find, of the drafts that define agent authority none has been adopted (ID-JAG, which is adopted, carries identity across domains, not authority), and none defines banking constraints or signed per-action evidence. Valet's design review (9 November 2026) found exactly those two gaps.
 
 | Draft | What it covers | How Valet relates |
 | --- | --- | --- |
@@ -189,6 +190,9 @@ A test in the suite fails if a reason is added to `mandate.REASONS` without its 
 | `draft-chen-oauth-agent-authz-use-cases` (revisions to -05, October 2026) | A gap analysis; names "execution layer evidence" as a gap | Valet's receipt format (§6) is a concrete answer |
 | `draft-chen-oauth-rar-agent-extensions-01` | Policy, lifecycle and intent extensions to RAR | Expired 24 October 2026. Valet's `intent` and named constraints cover the same ground for payments |
 | `draft-hulea-wimse-agent-mandate-00` (WIMSE, October 2026) | Verifiable mandates across administrative domains, reusing RAR and token exchange | Complementary: cross-domain mandate transport. Valet is the enforcement and evidence at the bank |
+| `draft-ietf-oauth-identity-assertion-authz-grant-06` (ID-JAG; OAuth WG document, October 2026; Okta, Ping Identity). Shipped by Okta as Cross App Access (XAA) | A company's IdP asserts which of its people is using an agent, so the agent gets a token at another organisation's authorisation server without a consent screen | Complementary, and **implemented**: Valet accepts ID-JAGs from a business customer's IdP. The assertion says who; the company's standing mandate says what, and never widens. Valet adds the mandate, the per-call check and the receipt naming the employee ([ID-JAG](idjag.md)) |
+
+**Route taken.** `draft-craig-oauth-rar-payment-mandates-00` was published on 17 November 2026. The `-01` source in `ietf/` adds a section on mandates used through an ID-JAG. The original recommendation follows.
 
 **Recommended route.** Submit the banking constraints and the receipt format as one short individual draft: *"Rich Authorization Requests profile for agent payment mandates"* (working name `draft-craig-oauth-rar-payment-mandates-00`). It would define:
 1. the `valet_payments` and `valet_payment_once` detail types and their named constraints (§1, §3);

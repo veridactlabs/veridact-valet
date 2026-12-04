@@ -57,6 +57,15 @@ class MockIdP:
                           grant_claim: grant_id, "authorization_details": details, "cnf": {"jkt": jkt},
                           "iat": now, "exp": now + ttl, "jti": jti or secrets.token_urlsafe(12)}, typ="at+jwt")
 
+    # A company's IdP (Okta Cross App Access and others): exchange an employee's sign-in for an ID-JAG addressed to
+    # the bank (draft-ietf-oauth-identity-assertion-authz-grant section 3).
+    def id_jag(self, *, audience: str, client_id: str, sub: str | None = None, ttl: int = 300,
+               jti: str | None = None, **extra: Any) -> str:
+        now = int(time.time())
+        claims = {"iss": self.issuer, "sub": sub or self.user["sub"], "aud": audience, "client_id": client_id,
+                  "jti": jti or secrets.token_urlsafe(12), "iat": now, "exp": now + ttl, **extra}
+        return self.sign({k: v for k, v in claims.items() if v is not None}, typ="oauth-id-jag+jwt")
+
     def _build(self) -> FastAPI:
         app = FastAPI()
         idp = self

@@ -1,6 +1,7 @@
 """
 The authorisation server: PAR, the consent screen, the token endpoint (authorization code,
-refresh, CIBA) and the CIBA backchannel endpoint.
+refresh, CIBA, and the jwt-bearer grant for ID-JAGs from business customers' own IdPs) and the CIBA backchannel
+endpoint.
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ from . import levels as L
 from .context import Bank, OAuthError
 from .cimd import redirect_matches
 from .grants import create_grant
+from .idjag import JWT_BEARER_GRANT, IdJagDenied, IdJagRejected
 from .poppy import (SCOPES, ScopeError, details_for_scopes, domain_resource, granted_scope, level_allowed,
                     parse_scope)
 from .web import current_customer, csrf_ok, csrf_token, needs_step_up, render, step_up
@@ -56,7 +58,8 @@ def router(bank: Bank) -> APIRouter:
                 "token_endpoint_auth_methods_supported": ["private_key_jwt"], "dpop_signing_alg_values_supported": ["ES256"],
                 "authorization_details_types_supported": ["valet_accounts", "valet_payments", "valet_payment_once"],
                 "backchannel_token_delivery_modes_supported": ["poll"], "code_challenge_methods_supported": ["S256"],
-                "grant_types_supported": ["authorization_code", "refresh_token", CIBA_GRANT],
+                "grant_types_supported": ["authorization_code", "refresh_token", CIBA_GRANT,
+                                          *([JWT_BEARER_GRANT] if bank.idjag else [])],
                 # RFC 9728 section 4: the resources this server issues tokens for. A Poppy agent checks that the
                 # bank's domain is here before trusting the issuer poppy.json names.
                 "protected_resources": [domain_resource(bank), mcp_resource()],
@@ -212,6 +215,8 @@ def router(bank: Bank) -> APIRouter:
                 return refresh_grant(request, form, rec)
             if gt == CIBA_GRANT:
                 return ciba_grant(request, form, rec)
+            if gt == JWT_BEARER_GRANT and bank.idjag:
+                return idjag_grant(request, form, rec)
             raise OAuthError("unsupported_grant_type", f"grant_type {gt!r} is not supported")
         except OAuthError as e:
             return e.response()
@@ -326,6 +331,50 @@ def router(bank: Bank) -> APIRouter:
         at = bank.issue_access_token(grant, jkt, [detail], approval=ap["id"], exp=ap["expires"])
         return JSONResponse({"access_token": at, "token_type": "DPoP", "expires_in": int(ap["expires"] - time.time()),
                              "authorization_details": [detail]}, headers={"Cache-Control": "no-store"})
+
+    def idjag_grant(request: Request, form: dict[str, Any], rec) -> JSONResponse:
+        """An ID-JAG from a business customer's own IdP (Okta Cross App Access): the employee is who the IdP says, and
+        the access is what the company's standing mandate allows (idjag.py, docs/idjag.md). The draft's checks come
+        first (section 4.4.1); then Valet's: a live mandate, bound to this agent's key, that the bank has not stopped.
+        No refresh token (section 4.4.4): when the access token expires, the agent presents a fresh ID-JAG."""
+        jkt = dpop_jkt(request)                     # Valet's tokens are always sender-constrained
+        try:
+            a = bank.idjag.verify(form.get("assertion", ""), rec.client_id, [domain_resource(bank)])
+        except IdJagRejected as e:
+            raise OAuthError("invalid_grant", str(e)) from e
+        except IdJagDenied as e:
+            raise OAuthError("access_denied", str(e)) from e
+        # 7. a key the IdP bound the assertion to must be the key proving possession here
+        cnf = (a.claims.get("cnf") or {}).get("jkt")
+        if cnf and cnf != jkt:
+            raise OAuthError("invalid_grant", "the assertion is bound to a different key than the DPoP proof")
+        company = a.enterprise.customer
+        rows = store.q("SELECT id FROM grants WHERE customer=? AND client_id=? AND status='active' ORDER BY created DESC",
+                       company, rec.client_id)
+        live = [g for r_ in rows if (g := store.grant(r_["id"])) and g["status"] == "active"]
+        if not live:
+            raise OAuthError("access_denied", f"{a.enterprise.name or company} has no active mandate for this agent at "
+                                              "the bank: its authorised signatory sets one up in the bank app first")
+        grant = next((g for g in live if g["jkt"] == jkt), None)
+        if not grant:
+            raise OAuthError("invalid_grant", "the DPoP key is not the key the company's mandate was bound to")
+        why = bank.denied(rec.client_id, jkt)
+        if why:
+            raise OAuthError("access_denied", why)
+        # The mandate caps the token. An ID-JAG may ask for less (authorization_details types), never more.
+        wanted = a.requested_types
+        details = [d for d in grant["details"] if not wanted or d.get("type") in wanted]
+        if not details:
+            raise OAuthError("access_denied", "the company's mandate does not cover what the assertion asks for")
+        user = a.user
+        at = bank.issue_access_token(grant, jkt, details, user=user)
+        bank.receipts.append(grant_id=grant["id"], agent=rec.client_id, customer=company, action="enterprise_token",
+                             outcome="allowed", basis="id_jag", instructing_user=user["sub"],
+                             instructing_user_issuer=user["iss"], id_jag=str(a.claims["jti"]),
+                             granted=sorted({d["type"] for d in details}))
+        return JSONResponse({"access_token": at, "token_type": "DPoP", "expires_in": cfg.access_ttl,
+                             "grant_id": grant["id"], "scope": grant_scope(grant), "authorization_details": details},
+                            headers={"Cache-Control": "no-store"})
 
     # ----------------------------------------------------------------- CIBA
     @r.post("/bc-authorize")
