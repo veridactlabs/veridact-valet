@@ -182,7 +182,7 @@ A test in the suite fails if a reason is added to `mandate.REASONS` without its 
 
 ## 8. Standards
 
-**Valet is aligned with emerging OAuth agent work, not built on it, and its profile fills gaps that work leaves open.** The OAuth working group has many individual drafts on AI agents. As far as we can find, of the drafts that define agent authority none has been adopted (ID-JAG, which is adopted, carries identity across domains, not authority), and none defines banking constraints or signed per-action evidence. Valet's design review (9 November 2026) found exactly those two gaps.
+**Valet is aligned with emerging OAuth agent work, not built on it, and its profile fills gaps that work leaves open.** The OAuth working group has many individual drafts on AI agents. As far as we can find, no draft that defines what an agent may do has been adopted. ID-JAG is adopted, but it carries who the user is across domains, not what the agent may do. None defines banking constraints or signed per-action evidence. Valet's design review (9 November 2026) found exactly those two gaps.
 
 | Draft | What it covers | How Valet relates |
 | --- | --- | --- |
