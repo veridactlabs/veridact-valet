@@ -1,6 +1,7 @@
 # Valet v2: authorisation at scale
 
-**Status: proposed (December 2026). Nothing in this document is built yet.**
+**Status: proposed (December 2026). Nothing in this document is built yet. Decided: OpenFGA is the reference ReBAC
+store (§4.1).**
 
 The question this note answers: *financial services authorisation has to scale, so will Valet?* One suggestion
 is to rebuild Valet on a Google Zanzibar-style permission system. This note sets out what Zanzibar solves,
@@ -17,7 +18,7 @@ any claim about scale.
     none of these.
 - **Zanzibar is the guest list. Valet is the bar tab.** Building v1's mandate engine on Zanzibar would still
   need a ledger somewhere else, because Zanzibar has no way to say how much of a mandate is used.
-- **Proposed v2:** add a ReBAC layer (OpenFGA or SpiceDB, both open-source Zanzibar implementations) for the
+- **Proposed v2:** add a ReBAC layer (**OpenFGA**, an open-source Zanzibar implementation; decided) for the
   relationship graph. Keep Valet's mandate engine, sharded on PostgreSQL, for the transaction decision. Keep
   AuthZEN as the single front door, so enforcement points see no change.
 - **Borrow three Zanzibar ideas regardless:** consistency tokens against stale decisions after a pause or
@@ -95,9 +96,9 @@ Enforcement point (bank API, MCP server)
         ▼
 Valet decision service
    1. Identity     Veridact / CIMD / ID-JAG: which agent, for which principal
-   2. Relationship ReBAC check (OpenFGA or SpiceDB):
+   2. Relationship ReBAC check (OpenFGA):
                    may this principal, through this agent, act on this account?
-                   → the mandate ids that apply, with the store's consistency token
+                   → the mandate ids that apply (fresh read for payments, §5.1)
    3. Transaction  Mandate engine (PostgreSQL, sharded by mandate):
                    limits, holds, idempotency, reservation, at or after that token
    4. Evidence     Signed receipt naming the mandate version and the relationship path
@@ -106,14 +107,31 @@ Valet decision service
 **Rules**
 
 - **AuthZEN stays the only interface.** Enforcement points and the [Valet profile](valet-profile.md) do not
-  change. The ReBAC store is internal, and a bank can swap OpenFGA for SpiceDB, or for the bank's own
-  entitlement system, behind it.
+  change. The ReBAC store is internal: OpenFGA is the reference, and a bank could put another Zanzibar
+  implementation or its own entitlement system behind the same interface.
 - **The relationship check never decides money.** It returns which mandates *may* apply. Only the mandate
   engine reserves, so limits keep one source of truth.
 - **Fail closed in both layers.** If the ReBAC store is unreachable, payments are refused. Reads follow the
   same cache rules as the Veridact registry (technical design §9.1).
 - **The receipt records the path**, for example `company:acme → signatory:s1 → employee:e7 → agent:copilot`,
   so a dispute shows *why* the agent was allowed to act, not just *that* it was.
+
+### 4.1 Decision: OpenFGA is the reference ReBAC store
+
+**Decided December 2026.** Why OpenFGA:
+
+- **Open source and neutral.** Apache 2.0 and a CNCF project, so there is no licence fee and no single company to
+  depend on. That fits Valet's own stance.
+- **Banks can run it on their own infrastructure**, on PostgreSQL, next to Valet's own database.
+- **Conditions** cover request-time checks such as business hours or channel, without moving any money logic out
+  of the mandate engine.
+- **AuthZEN.** There are published AuthZEN interop examples for OpenFGA, so it fits behind Valet's AuthZEN front
+  door.
+- **Same model as a managed service.** Auth0 FGA runs the same model, so a bank that wants it managed isn't
+  locked out.
+
+What we give up compared with SpiceDB: per-request snapshot tokens (zookies). §5.1 covers this with consistency
+preferences and the mandate lock.
 
 **What goes where**
 
@@ -132,7 +150,8 @@ v1 already makes the bank's denylist effective on the next request on every node
 mandate version. v2 makes this a rule:
 
 - Every write that narrows authority (pause, revoke, narrow, remove an employee, remove a signatory) returns a
-  **consistency token**: the mandate version, plus the ReBAC store's token when the change was a relationship.
+  **consistency token**: the mandate version, and for a relationship change, the time Valet wrote the tuple
+  change to OpenFGA.
 - Every decision is evaluated at or after the newest token the decision service knows about for that mandate
   and principal. A replica or cache that cannot show it is at least that current is not used, and the decision
   goes to the primary.
@@ -140,6 +159,22 @@ mandate version. v2 makes this a rule:
 
 This closes the window where a pause commits on one node and another node, reading a lagging replica or a warm
 cache, approves one more payment.
+
+**How this works with OpenFGA.** OpenFGA has no zookies. Instead, each query carries a consistency preference:
+`MINIMIZE_LATENCY` (the default, which may answer from cache) or `HIGHER_CONSISTENCY` (which skips the caches and
+reads the database). Its cache is off by default, and with the cache off every query is strongly consistent.
+Valet's rules:
+
+- **Every check that can lead to money moving uses `HIGHER_CONSISTENCY`.** That is the relationship check in step 2
+  of every payment decision, and every check before an approval is created or consumed.
+- **Read-only answers may use `MINIMIZE_LATENCY`**: tool lists, the customer's "AI agents" screen, statements.
+- **Never stale after a narrowing, even for reads.** If the newest relationship token for this principal is newer
+  than OpenFGA's cache TTL ago, Valet asks for `HIGHER_CONSISTENCY`. This is the pattern OpenFGA itself recommends.
+- **OpenFGA reads its PostgreSQL primary** (or a synchronous standby), never an asynchronous replica, for the same
+  reason the mandate engine does.
+- **The mandate engine stays authoritative for status.** A pause or revoke is checked under the mandate lock in
+  step 3 whatever OpenFGA says, so a stale relationship answer can never outlive a pause. OpenFGA freshness matters
+  for relationship changes: removing an employee, a signatory or an attorney.
 
 ### 5.2 A watch stream for revocations
 
@@ -150,7 +185,7 @@ right source for this stream.
 
 ### 5.3 Relationship rules as configuration
 
-Write the relationship model as a versioned schema (OpenFGA's DSL or SpiceDB's schema language) in the repository,
+Write the relationship model as a versioned OpenFGA schema (its modelling DSL) in the repository,
 next to the profile. It is reviewable, testable, and diffable between releases. A bank's own rules, such as dual
 control or who may set up a company mandate, become configuration and not code.
 
@@ -218,7 +253,7 @@ in CI on every release and on a bank's own hardware on request.
 | Hot company mandate: 500 employees, one company limit | The same, comparing options 1–3 in §6 |
 | Pause during load | Time from pause commit to the last approved payment (target: none after commit) |
 | Primary failover mid-load | Zero lost holds; zero duplicate executions; recovery time |
-| ReBAC store unreachable | Payments fail closed; reads follow the cache rule |
+| OpenFGA unreachable | Payments fail closed; reads follow the cache rule |
 | Relationship depth: company → 5 levels of groups | Check latency at p99 |
 
 Each run publishes its configuration, its raw results and the commit it ran against.
@@ -234,8 +269,7 @@ Each run publishes its configuration, its raw results and the commit it ran agai
 
 ## 9. Open questions
 
-1. OpenFGA or SpiceDB as the reference? OpenFGA is a CNCF project. SpiceDB exposes per-request consistency choices
-   (fully consistent, or at least as fresh as a token), which map directly onto §5.1. The choice should follow the §7 results.
+1. ~~OpenFGA or SpiceDB as the reference?~~ **Decided: OpenFGA** (December 2026; §4.1).
 2. Should the bank's existing entitlement system be the source of truth for relationships, with Valet syncing
    from it, or should the ReBAC store be authoritative for agent delegation only?
 3. Should a proposed fourth OpenID Foundation interop flow (transaction-scoped authorisation: a RAR payment
@@ -244,7 +278,7 @@ Each run publishes its configuration, its raw results and the commit it ran agai
 ## References
 
 - Pang et al., "Zanzibar: Google's Consistent, Global Authorization System", USENIX ATC 2019.
-- OpenFGA: https://openfga.dev
+- OpenFGA: https://openfga.dev ; consistency preferences: https://openfga.dev/docs/interacting/consistency
 - SpiceDB: https://authzed.com/spicedb
 - [Decision service](decision-service.md): the shared store, locking and concurrency cases.
 - [Technical design](technical-design.md) §3.1 (versioned mandates), §9.1 (stopping an agent), §17 (assurance).
