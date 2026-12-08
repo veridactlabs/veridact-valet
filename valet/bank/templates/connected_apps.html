@@ -1,10 +1,12 @@
 {% extends "base.html" %}{% block title %}Connected apps · {{ bank_name }}{% endblock %}
+{% block aside_title %}Stop any app on its very next request.{% endblock %}
+{% block aside_text %}Access ends the moment the customer says so, not when a token happens to expire.{% endblock %}
 {% block body %}
 <div><h1>Connected apps</h1><div class="sub">Apps you have given access to. Stopping one takes effect on its very next request.</div></div>
-<a class="sub" href="/app">← AI agents</a>
+<a class="back" href="/app">← AI agents</a>
 {% for c in items %}
 <div class="card" style="display:flex;flex-direction:column;gap:8px">
-<div class="agentrow"><span class="av" style="background:var(--brand)">{{ c.client_display.name[0] }}</span><div style="flex:1"><b>{{ c.client_display.name }}</b><div class="sub">{{ c.purpose.code|replace('_', ' ')|capitalize }}</div></div>
+<div class="agentrow"><span class="av" style="background:#0F7C83">{{ c.client_display.name[0] }}</span><div style="flex:1"><b>{{ c.client_display.name }}</b><div class="sub">{{ c.purpose.code|replace('_', ' ')|capitalize }}</div></div>
 <span class="pill {{ 'active' if c.status == 'Authorised' else ('paused' if c.status == 'Suspended' else 'revoked') }}">{{ 'Active' if c.status == 'Authorised' else c.status }}</span></div>
 <div>{{ c.plain_language_summary }}</div>
 <div class="mono">{{ c.consent_id }} · last used {{ c.last_used_at or 'never' }}</div>

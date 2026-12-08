@@ -278,6 +278,13 @@ docker compose -f docker-compose.yml -f docker-compose.keycloak.yml up --build
 
 ## Click through it
 
+The demo bank and agent wear the Veridact look: Marula Bank (fictional) in blue, Kaya (fictional) in violet, each shown
+as a phone on desktop. Customers sign in on Keycloak with the matching `marula` theme (`deploy/keycloak/themes/marula`).
+
+| Consent | Approval | Kaya | Keycloak sign-in |
+|---|---|---|---|
+| ![Consent screen](docs/images/poc-consent.jpg) | ![Approval screen](docs/images/poc-approval.jpg) | ![Kaya](docs/images/poc-kaya.jpg) | ![Keycloak sign-in](docs/images/poc-keycloak-signin.jpg) |
+
 1. Open **Kaya** at <http://localhost:8001> and tap **Connect Marula Bank**.
 2. You land on **Marula Bank's own** sign-in page, not Kaya's. Sign in as `thandi` with password `demo`.
 3. The consent screen shows who Kaya is (verified operator, from the agent registry). Choose **Bill payer**, keep

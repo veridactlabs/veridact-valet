@@ -55,6 +55,9 @@ def main() -> None:
     jwk |= {"use": "sig", "alg": "ES256", "kid": jwk_thumbprint(jwk)}
 
     c = admin()
+    # ---- Marula Bank's sign-in theme (deploy/keycloak/themes/marula). Set here as well as in the realm file, because
+    #      an existing realm is never re-imported: this is how `valet.sh update` brings the new look to a running VM.
+    ok(c.put("", json={"loginTheme": "marula"}))
     # ---- clean slate for re-runs
     for client_id in ("kaya", "acme-budgeting", "claude", "chatgpt"):     # every client bound to the flow, before the flow itself
         for cl in ok(c.get("/clients", params={"clientId": client_id})).json():

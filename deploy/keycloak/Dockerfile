@@ -13,6 +13,8 @@ RUN cd /src && chmod +x build.sh && KEYCLOAK_HOME=/opt/keycloak ./build.sh
 FROM ${KEYCLOAK_IMAGE}
 COPY --from=build /src/target/keycloak-valet-0.1.0.jar /opt/keycloak/providers/
 COPY deploy/keycloak/marula-realm.json /opt/keycloak/data/import/marula-realm.json
+# Marula Bank sign-in theme, in the Veridact design language (deploy/keycloak/themes/marula)
+COPY deploy/keycloak/themes/marula /opt/keycloak/themes/marula
 ENV KC_HEALTH_ENABLED=true
 # Java4Shell (CVE-2026-114938, 17 Nov 2026): heap overflow in the JDK's AVX-512 Base64 decoder, pre-auth RCE shown
 # against Keycloak. Turn the vulnerable intrinsic off until the image ships a patched JDK. Keep this until then.
