@@ -11,6 +11,7 @@ from ..common.crypto import Key, verify, verify_agent
 from ..common.signers import KeyRing, jws_kid
 from .config import BankConfig
 from .core import CoreBanking, DemoCore
+from .idjag import IdJagVerifier
 from .idp import OidcConfig, OidcSignIn
 from .known_assistants import KnownAssistants
 from .payments import Payments
@@ -78,6 +79,8 @@ class Bank:
         self.decisions: Any = None
         # Lane A: Veridact known-assistant entries for mainstream assistants (known_assistants.py), if configured.
         self.known_assistants: KnownAssistants | None = KnownAssistants.from_env()
+        # Business customers' own identity providers, for agents presenting an ID-JAG (idjag.py). None: not offered.
+        self.idjag: IdJagVerifier | None = IdJagVerifier.from_config(self.cfg.id_jag, self.cfg.issuer, self.store.seen_jti)
 
     # ------------------------------------------------- deployment safety
     def _key_binding_mode(self) -> str:
@@ -107,6 +110,7 @@ class Bank:
                 "native_issuers": sorted(self.external_issuers),
                 "known_assistants": self.known_assistants.readiness() if self.known_assistants else None,
                 "cimd": self.cimd.readiness() if self.cimd else None,
+                "id_jag": self.idjag.readiness() if self.idjag else None,
                 "decision_service": getattr(self.decisions, "transport", None),
                 "policy": {**self.policy.ref, "labelled": self.policy.labelled},
                 "keys": {"as": self.as_keys.custody(), "receipts": self.receipt_keys.custody()}}
@@ -237,7 +241,8 @@ class Bank:
 
     # --------------------------------------------------------------- tokens
     def issue_access_token(self, grant: dict[str, Any], jkt: str, details: list[dict[str, Any]],
-                           approval: str | None = None, exp: float | None = None) -> str:
+                           approval: str | None = None, exp: float | None = None,
+                           user: dict[str, Any] | None = None) -> str:
         now = int(time.time())
         claims: dict[str, Any] = {
             "iss": self.cfg.issuer, "aud": self.cfg.api_audience, "sub": grant["sub"], "client_id": grant["client_id"],
@@ -248,6 +253,10 @@ class Bank:
         if approval:
             claims["once"] = True
             claims["approval"] = approval
+        if user:
+            # The employee who instructed the agent, as the company's IdP named them in an ID-JAG (idjag.py). The
+            # customer in "sub" is still the company whose mandate this is; the agent in "act" still acts.
+            claims["valet_user"] = user
         return self.as_key.sign(claims, headers={"typ": "at+jwt"})
 
     def verify_access_token(self, token: str) -> dict[str, Any]:

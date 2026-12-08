@@ -6,7 +6,8 @@ signature = ES256 JWS by the bank's receipt key over {"seq", "hash"}
 Changing or deleting any receipt breaks every later link.
 
 Personal data outside the chain (POPIA). Free text that can identify a person, such as the agent's triggering
-instruction and the mandate's purpose, is never written into the chained record. The record holds a salted hash
+instruction, the mandate's purpose, and the employee who instructed a business customer's agent (ID-JAG, idjag.py),
+is never written into the chained record. The record holds a salted hash
 (`personal: {field: "sha256:..."}`); the value and its salt sit in `receipt_personal`, which the bank can erase
 (`erase_personal`) without breaking the chain. Anyone given the value and salt can check it against the receipt.
 Payee names and account numbers in `detail` are still in the record: moving them out is the next step (design §8).
@@ -24,10 +25,11 @@ from ..common.crypto import Key, digest, verify
 from ..common.poppy import current_session
 from ..common.signers import jws_kid
 from .config import SAST
+from .idjag import current_user
 from .store import Store
 
 GENESIS = "sha256:" + "0" * 64
-PERSONAL_FIELDS = ("agent_supplied_instruction", "intent")
+PERSONAL_FIELDS = ("agent_supplied_instruction", "intent", "instructing_user")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS receipt_personal (seq INTEGER, field TEXT, value TEXT, salt TEXT, grant_id TEXT,
@@ -56,6 +58,11 @@ class Receipts:
                 fields["intent"] = purpose
         if "session" not in fields and (session := current_session.get()):
             fields["session"] = session            # the agent's Poppy Session: evidence of continuity, never access
+        if "instructing_user" not in fields and (user := current_user.get()) and user.get("sub"):
+            # A business customer's employee instructed the agent (ID-JAG). Which company IdP said so goes in the
+            # chain; who the employee is stays outside it, as personal data the bank can erase.
+            fields["instructing_user"] = user["sub"]
+            fields["instructing_user_issuer"] = user["iss"]
         if self.policy is not None and "policy" not in fields:
             fields["policy"] = self.policy.ref       # the bank's rules in force, besides the customer's mandate
         personal = {k: str(fields.pop(k)) for k in PERSONAL_FIELDS if fields.get(k)}

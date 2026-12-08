@@ -13,6 +13,7 @@ from ..decision.service import DecisionService
 from . import api, authz, consents, grants, handoff, mcp, openbanking, poppy, web
 from .config import BankConfig
 from .context import Bank, OAuthError
+from .idjag import current_user
 from .registry import DEFAULT_TRUST, write_trust_file
 
 
@@ -36,6 +37,15 @@ def create_app(cfg: BankConfig | None = None, bank: Bank | None = None) -> FastA
     bank = bank or Bank(cfg)
     app = FastAPI(title="Marula Bank (Veridact Valet PoC)", docs_url="/docs")
     app.state.bank = bank
+
+    @app.middleware("http")
+    async def employee_context(request: Request, call_next):
+        # A holder the API fills once it has verified a token naming a business customer's employee (idjag.py).
+        reset = current_user.set({})
+        try:
+            return await call_next(request)
+        finally:
+            current_user.reset(reset)
 
     @app.exception_handler(OAuthError)
     async def oauth_error(_: Request, e: OAuthError):

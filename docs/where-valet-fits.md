@@ -95,6 +95,8 @@ Why open source matters here, in order of importance to a bank:
 - **It is portable.** The same profile runs on PingFederate, Keycloak, Entra ID, Okta, Auth0 or Curity.
 - **You are not depending on one small supplier.** Apache 2.0 gives the right to fork; conformance tests let you prove any implementation, including your own; commercial support, integration and assurance are available from IAME (IAM Experts) separately; and the banking constraints profile is intended for a standards body, so it outlives any one company.
 
+**"Okta (or Entra, or Ping) already governs AI agents. Doesn't that cover this?"** For employees' agents in workplace software, largely yes. Okta's Cross App Access (XAA, built on the IETF ID-JAG draft) lets an admin decide which agent may reach which app for which employee, removes consent screens, and logs each connection. It answers *may this agent connect?* It does not answer *may this agent pay R500 to this payee, today, for the third time this month?*, and the customer is not an employee. Human approval and kill switches are a separate Okta product. Valet is complementary: it **accepts** an ID-JAG from a business customer's own IdP, so a company's agent can act at the bank for its staff under a mandate the company set up once ([ID-JAG](idjag.md)). XAA gets the agent to the door; Valet checks the instruction at the teller and keeps the receipt.
+
 ## 5. "How is the agent bound to the customer, the token and the mandate?"
 
 **The customer authorises a mandate at the bank, the bank pins that mandate to the agent's key, and every call must prove the agent holds that key.** A stolen token is a boarding pass with someone else's photo on it.
@@ -217,6 +219,7 @@ Google's Agent Payments Protocol (AP2) and Mastercard's Verifiable Intent were c
 | Mandate id and version, and the bank's policy version, on every receipt | **Built** ([Technical design](technical-design.md) §3.1, §8.2) |
 | Emergency stop that sweeps in-flight work and is recorded; signed evidence packs | **Built** ([Technical design](technical-design.md) §8.3, §9.1) |
 | Editable, versioned mandates; intent and triggering instruction on every receipt | **Proposed** ([Technical design](technical-design.md) §3.1) |
+| Business customers' agents with an ID-JAG from the company's IdP (Okta Cross App Access, Entra, Ping): company mandate, employee allow-list, receipts naming the employee | **Built** in the PoC ([ID-JAG](idjag.md)); per-employee limits and native mode next |
 | Mapping to bank AI-agent control frameworks, autonomy tiers and regulation | [Control framework mapping](control-framework-mapping.md) |
 | Regulatory view (SARB Directive 2 of 2024) | Counsel's view to be taken |
 
@@ -229,3 +232,5 @@ Valet is a proof of concept, not production software. The PoC's fictional bank, 
 - Alpic, [Poppy: what the Personal Agent Protocol is and how to ship it](https://alpic.ai/blog/poppy-what-the-personal-agent-protocol-is-and-how-to-ship-it)
 - Anthropic, [Authentication for connectors](https://claude.com/docs/connectors/building/authentication) and [Add a custom connector](https://claude.com/docs/connectors/custom)
 - RFC 9449 (DPoP), RFC 9396 (RAR), RFC 9126 (PAR), RFC 8693 (Token Exchange), OpenID CIBA
+- IETF, [Identity Assertion JWT Authorization Grant](https://datatracker.ietf.org/doc/draft-ietf-oauth-identity-assertion-authz-grant/) (draft-ietf-oauth-identity-assertion-authz-grant-06), October 2026
+- Okta, [New XAA-enabled AI agents](https://www.okta.com/blog/product-innovation/new-xaa-enabled-ai-agents-okta/), November 2026

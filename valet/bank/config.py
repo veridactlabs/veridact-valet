@@ -63,6 +63,10 @@ class BankConfig:
     # Which IdPs may hand customers over, and the only address each may be returned to:
     # VALET_HANDOFF_IDPS='{"keycloak:marula": "http://localhost:8080/realms/marula/"}'
     handoff_idps: dict = field(default_factory=lambda: json.loads(os.environ.get("VALET_HANDOFF_IDPS", "{}")))
+    # Company identity providers whose ID-JAGs (Okta Cross App Access) the bank accepts for business customers
+    # (idjag.py, docs/idjag.md). VALET_ID_JAG='[{"issuer": ..., "jwks_uri": ..., "customer": ..., "subjects": [...]}]'.
+    # Empty: the jwt-bearer grant is not offered.
+    id_jag: list = field(default_factory=lambda: json.loads(os.environ.get("VALET_ID_JAG", "[]") or "[]"))
 
     def secret_problems(self) -> list[str]:
         """Secrets that must not reach a real deployment. Checked at start-up whenever the bank is served over
