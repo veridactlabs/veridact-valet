@@ -1,6 +1,7 @@
 {
   "realm": "marula",
   "displayName": "Marula Bank (fictional)",
+  "loginTheme": "marula",
   "enabled": true,
   "sslRequired": "none",
   "users": [

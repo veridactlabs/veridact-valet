@@ -141,22 +141,37 @@ async def with_valet() -> list[dict[str, Any]]:
 
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Valet Playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Schibsted+Grotesk:wght@500;600;700;800&display=swap">
 <style>
-:root{--ink:#14213D;--soft:#4A5568;--bg:#F6F4EF;--card:#FBFAF6;--line:#D9D3C7;--ok:#0F7A5C;--okbg:#E3F3EC;--bad:#A32D2D;--badbg:#FBEAEA}
-*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--soft)}
-header{background:var(--ink);color:#F6F4EF;padding:32px 24px}header h1{margin:0 0 6px;font-size:28px}header p{margin:0;color:#C9D3E3;max-width:760px}
-main{max-width:1200px;margin:0 auto;padding:24px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+:root{--ink:#0A1630;--ink-2:#2B3754;--muted:#5B6782;--line:#E3E8F1;--line-strong:#CBD3E2;--mist:#F5F7FB;--blue:#2457F5;--blue-ink:#1A45D1;--blue-soft:#EAF0FE;
+  --navy:#0A1630;--on-navy-muted:#A9B6D3;--green:#0E8A60;--green-soft:#E3F5EE;--red:#BF3F2B;--red-soft:#FBEAE6;
+  --font-display:"Schibsted Grotesk","Segoe UI",system-ui,sans-serif;--font-body:"Hanken Grotesk","Segoe UI",system-ui,sans-serif;--font-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 var(--font-body);background:var(--mist);color:var(--ink-2);-webkit-font-smoothing:antialiased}
+a{color:var(--blue-ink)}
+header{background:radial-gradient(900px 400px at 85% 0%,#1B3A8C 0%,rgba(27,58,140,0) 65%),var(--navy);color:#fff;padding:44px 0 48px}
+header .in{max-width:1200px;margin:0 auto;padding:0 24px;display:flex;flex-direction:column;gap:12px}
+.logo{display:inline-flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:18px}.logo svg{width:28px;height:28px}
+.eyebrow{font-family:var(--font-display);font-weight:600;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#8FAEFF;margin-top:14px}
+header h1{margin:0;font-family:var(--font-display);font-size:clamp(30px,3vw,42px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+header p{margin:0;color:var(--on-navy-muted);max-width:760px;font-size:17px}
+main{max-width:1200px;margin:0 auto;padding:32px 24px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 @media(max-width:900px){.cols{grid-template-columns:1fr}}
-h2{color:var(--ink);font-size:20px;margin:0 0 12px}button{font:inherit;background:var(--ink);color:#fff;border:0;border-radius:8px;padding:10px 18px;cursor:pointer}
-button:disabled{opacity:.5;cursor:default}.step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 10px}
-.step .top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.step h3{margin:0;color:var(--ink);font-size:16px}
-.actor{font-size:12px;font-weight:600;letter-spacing:1px;color:var(--soft)}.what{margin:6px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--ink)}
-.verdict{border-radius:8px;padding:6px 10px;font-size:14px;margin-top:6px}.pass{background:var(--okbg);color:var(--ok)}.fail{background:var(--badbg);color:var(--bad)}
-.note{font-size:14px;margin-top:4px}.rcpt{font-size:12px;color:var(--soft)}.summary{font-weight:600;color:var(--ink);margin:8px 0 16px}
-table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px}td{padding:6px 10px;border-top:1px solid var(--line);font-size:14px}
-footer{max-width:1200px;margin:0 auto;padding:16px 24px 40px;font-size:13px}
+section>h2,main h2{color:var(--ink);font-family:var(--font-display);font-size:22px;letter-spacing:-.01em;margin:0 0 12px}
+button{font:inherit;font-family:var(--font-display);font-weight:600;background:var(--blue);color:#fff;border:0;border-radius:10px;padding:12px 20px;cursor:pointer}
+button:hover{background:var(--blue-ink)}button:disabled{opacity:.5;cursor:default}
+#b1{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-strong)}#b1:hover{background:var(--mist)}
+.step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 10px}
+.step .top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.step h3{margin:0;color:var(--ink);font-family:var(--font-display);font-size:16px}
+.actor{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.what{margin:6px 0;font-family:var(--font-mono);font-size:12.5px;color:var(--ink)}
+.verdict{border-radius:8px;padding:6px 10px;font-size:14px;font-weight:600;margin-top:6px}.pass{background:var(--green-soft);color:var(--green)}.fail{background:var(--red-soft);color:var(--red)}
+.note{font-size:14px;margin-top:6px}.rcpt{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);margin-top:4px}
+.summary{font-family:var(--font-display);font-weight:600;color:var(--ink);margin:10px 0 16px;min-height:1.4em}
+table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+td{padding:8px 12px;border-top:1px solid var(--line);font-size:14px}tr:first-child td{border-top:0}td.pass,td.fail{font-weight:600}
+footer{max-width:1200px;margin:0 auto;padding:8px 24px 48px;font-size:13px;color:var(--muted)}
 </style></head><body>
-<header><h1>Valet Playground</h1><p>An AI agent (Kaya, fictional) pays bills for Thandi at Marula Bank (fictional). Run it without Valet, then with it, and see what the bank can check at each step. Everything runs in a demo bank in this process: no real accounts, no personal data.</p></header>
+<header><div class="in"><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2457F5"/><path d="M9 16.5l4.5 4.5L23 11" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Veridact Valet</span><span class="eyebrow">Playground</span><h1>See what the bank can check</h1><p>An AI agent (Kaya, fictional) pays bills for Thandi at Marula Bank (fictional). Run it without Valet, then with it, and see what the bank can check at each step. Everything runs in a demo bank in this process: no real accounts, no personal data.</p></div></header>
 <main>
 <div class="cols">
  <section><h2>Without Valet</h2><button id="b1">Run without Valet</button><div class="summary" id="s1"></div><div id="without"></div></section>
@@ -165,7 +180,7 @@ footer{max-width:1200px;margin:0 auto;padding:16px 24px 40px;font-size:13px}
 <section style="margin-top:32px"><h2>Doctor</h2><p>The checks an agent meets at the bank's front door: discovery, the authorisation server, keys, and the API and MCP server refusing what they must.</p>
 <button id="b3">Run the doctor on the demo bank</button><div class="summary" id="s3"></div><div id="doctor"></div></section>
 </main>
-<footer>Veridact Valet · Apache 2.0 · <a href="https://github.com/richard-craig/veridact-valet">source</a> · <a href="/api/with">JSON</a></footer>
+<footer>Veridact Valet · Apache 2.0 · <a href="https://github.com/veridactlabs/veridact-valet">source</a> · <a href="/api/with">JSON</a></footer>
 <script>
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
 function card(s){const d=el('div','step');const top=el('div','top');top.append(el('h3','',s.title),el('span','actor',s.actor));d.append(top,el('div','what',s.what));

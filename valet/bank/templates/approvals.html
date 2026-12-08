@@ -1,6 +1,8 @@
 {% extends "base.html" %}{% block title %}Approvals · {{ bank_name }}{% endblock %}
+{% block aside_title %}Humans see only the exceptions.{% endblock %}
+{% block aside_text %}Within the mandate, the agent just gets on with it. Anything new or over the limit comes here first, for the customer to decide.{% endblock %}
 {% block body %}
-<a href="/app" style="color:var(--brand);font-weight:700;text-decoration:none">← AI agents</a>
+<a class="back" href="/app">← AI agents</a>
 <h1>Waiting for your decision</h1>
 <p class="sub">In the real app these arrive as push notifications.</p>
 {% for a in items %}

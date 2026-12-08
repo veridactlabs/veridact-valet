@@ -1,4 +1,7 @@
 {% extends "base.html" %}{% block title %}Bank operations (demo) · {{ bank_name }}{% endblock %}
+{% block eyebrow %}Bank operations · demo{% endblock %}
+{% block aside_title %}The bank's own controls.{% endblock %}
+{% block aside_text %}Withdraw trust in an operator, block a key, or check the receipt chain. Every change takes effect on the next request.{% endblock %}
 {% block body %}
 <h1>Bank operations (demo)</h1>
 <p class="sub">Simulates the bank, or Veridact, withdrawing trust in an agent's operator. Every grant for that agent stops at once.</p>

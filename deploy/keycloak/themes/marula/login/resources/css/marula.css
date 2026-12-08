@@ -1,0 +1,112 @@
+/* Marula Bank (fictional) sign-in, in the Veridact design language (veridact.net tokens, fonts and status colours).
+   Skins keycloak.v2's PatternFly 5 markup; template.ftl supplies the stage, phone and caption. Light only. */
+:root{
+  --mb-ink:#0A1630; --mb-ink-2:#2B3754; --mb-muted:#5B6782; --mb-line:#E3E8F1; --mb-line-strong:#CBD3E2; --mb-mist:#F5F7FB;
+  --mb-blue:#2457F5; --mb-blue-ink:#1A45D1; --mb-blue-soft:#EAF0FE; --mb-navy:#0A1630; --mb-on-navy-muted:#A9B6D3; --mb-navy-line:#24376A;
+  --mb-green:#0E8A60; --mb-green-soft:#E3F5EE; --mb-amber:#A4560B; --mb-amber-soft:#FBF0E2; --mb-red:#BF3F2B; --mb-red-soft:#FBEAE6;
+  --mb-display:"Schibsted Grotesk","Segoe UI",system-ui,sans-serif; --mb-body:"Hanken Grotesk","Segoe UI",system-ui,sans-serif;
+  /* PatternFly 5 hooks */
+  --pf-v5-global--FontFamily--text:var(--mb-body); --pf-v5-global--FontFamily--heading:var(--mb-display);
+  --pf-v5-global--primary-color--100:var(--mb-blue); --pf-v5-global--primary-color--200:var(--mb-blue-ink);
+  --pf-v5-global--link--Color:var(--mb-blue-ink); --pf-v5-global--link--Color--hover:var(--mb-blue);
+  --pf-v5-global--Color--100:var(--mb-ink); --pf-v5-global--Color--200:var(--mb-muted);
+  --pf-v5-global--danger-color--100:var(--mb-red);
+}
+html.login-pf,html.login-pf body.marula{background:#fff;color-scheme:light}
+html.login-pf body.marula{margin:0;color:var(--mb-ink);font-family:var(--mb-body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh}
+
+/* ---------- stage and phone ---------- */
+.mb-stage{min-height:100vh}
+.mb-aside{display:none}
+.mb-phone{min-height:100vh;display:flex;flex-direction:column;background:#fff}
+.mb-screen{flex:1;display:flex;flex-direction:column;min-height:100vh}
+.mb-status{display:none}
+@media (min-width:900px){
+  html.login-pf body.marula{background:radial-gradient(1200px 700px at 72% 18%,#1B3A8C 0%,rgba(27,58,140,0) 60%),radial-gradient(900px 600px at 10% 100%,#13234A 0%,rgba(19,35,74,0) 70%),var(--mb-navy)}
+  html.login-pf{background:var(--mb-navy)}
+  .mb-stage{display:flex;align-items:center;justify-content:center;gap:clamp(40px,6vw,96px);padding:28px 32px}
+  .mb-aside{display:flex;flex-direction:column;gap:18px;max-width:380px;color:#EEF2FA}
+  .mb-phone{flex:none;width:400px;height:min(860px,calc(100vh - 56px));min-height:0;border-radius:52px;padding:12px;background:#05091A;
+    box-shadow:0 0 0 1px #2A3A66,0 0 0 7px #0E1733,0 40px 90px rgba(0,0,0,.55),inset 0 0 0 1px #1F2B4F}
+  .mb-screen{min-height:0;height:100%;border-radius:41px;overflow:hidden;background:#fff;position:relative}
+  .mb-status{display:flex;align-items:center;justify-content:space-between;height:46px;flex:none;padding:0 30px 0 34px;
+    font-family:var(--mb-display);font-weight:600;font-size:15px;color:var(--mb-ink);position:relative}
+  .mb-status::after{content:"";position:absolute;left:50%;top:11px;width:112px;height:30px;border-radius:20px;background:#05091A;transform:translateX(-50%)}
+  .mb-status svg{height:12px;width:auto;margin-left:5px}
+  .mb-scroll{flex:1;overflow-y:auto;scrollbar-width:none}.mb-scroll::-webkit-scrollbar{display:none}
+}
+@media (min-width:900px) and (max-height:760px){.mb-phone{height:calc(100vh - 32px)}.mb-stage{padding:16px 32px}}
+
+.mb-bankmark{display:flex;align-items:center;gap:12px;font-family:var(--mb-display);font-weight:700;font-size:20px;color:#fff}
+.mb-bankmark svg{width:40px;height:40px}
+.mb-eyebrow{font-family:var(--mb-display);font-weight:600;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#8FAEFF}
+.mb-aside h2{font-family:var(--mb-display);font-size:clamp(26px,2.3vw,34px);font-weight:700;letter-spacing:-.015em;line-height:1.12;color:#fff;margin:0}
+.mb-aside p{margin:0;color:var(--mb-on-navy-muted);font-size:16.5px;line-height:1.55}
+.mb-sig{display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:18px;border-top:1px solid var(--mb-navy-line);font-size:13.5px;color:var(--mb-on-navy-muted)}
+.mb-sig svg{width:22px;height:22px;flex:none}.mb-sig b{color:#fff;font-weight:600}
+
+.mb-appbar{display:flex;align-items:center;gap:10px;padding:10px 20px 12px;border-bottom:1px solid var(--mb-line);background:#fff}
+.mb-appbar .mb-mark{width:32px;height:32px;flex:none}
+.mb-appbar b{font-family:var(--mb-display);font-size:17px;font-weight:700;letter-spacing:-.01em}
+.mb-hint{display:flex;gap:12px;align-items:center;margin:20px 20px 0;padding:14px 16px;border-radius:16px;background:var(--mb-mist)}
+.mb-hint svg{width:34px;height:34px;color:var(--mb-blue);flex:none}
+.mb-hint p{margin:0;font-size:13.5px;color:var(--mb-muted)}.mb-hint b{color:var(--mb-ink)}
+.mb-valetbar{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 16px 14px;border-top:1px solid var(--mb-line);
+  font-size:11.5px;font-weight:600;color:var(--mb-muted);background:#fff;margin-top:auto}
+.mb-valetbar svg{width:15px;height:15px}
+@media (min-width:900px){.mb-valetbar{padding-bottom:22px}}
+@media (max-width:899px){.mb-screen>.mb-scroll{flex:1}}
+
+/* ---------- keycloak.v2's main panel, re-skinned ---------- */
+body.marula .pf-v5-c-login__main{background:transparent;box-shadow:none;margin:0;padding:20px 20px 24px;max-width:none;width:auto;grid-area:auto}
+body.marula .pf-v5-c-login__main-header{padding:0;margin:0 0 18px;display:block;grid-template-columns:none}
+body.marula .pf-v5-c-login__main-header-utilities{margin-top:12px}
+body.marula #kc-page-title{font-family:var(--mb-display);font-size:25px;font-weight:800;letter-spacing:-.015em;line-height:1.15;color:var(--mb-ink);margin:0}
+body.marula #kc-page-title::before{content:"Welcome back";display:block;margin-bottom:8px;font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--mb-blue)}
+body.marula[data-page-id]:not([data-page-id="login-login"]) #kc-page-title::before{content:"Marula Bank"}
+body.marula .pf-v5-c-login__main-body{padding:0}
+body.marula .pf-v5-c-login__main-footer{padding:0}
+body.marula .pf-v5-c-form{gap:14px;display:flex;flex-direction:column}
+body.marula .pf-v5-c-form__group{margin:0}
+body.marula .pf-v5-c-form__label,body.marula .pf-v5-c-form__label-text{font-family:var(--mb-body);font-weight:600;font-size:14px;color:var(--mb-ink)}
+body.marula .pf-v5-c-form__group-label{padding-bottom:6px}
+body.marula .pf-v5-c-form-control{--pf-v5-c-form-control--before--BorderStyle:none;--pf-v5-c-form-control--after--BorderStyle:none;
+  border:1px solid var(--mb-line-strong);border-radius:12px;background:#fff;min-height:48px;transition:border-color .15s,box-shadow .15s}
+body.marula .pf-v5-c-form-control::before,body.marula .pf-v5-c-form-control::after{display:none}
+body.marula .pf-v5-c-form-control:focus-within{border-color:var(--mb-blue);box-shadow:0 0 0 3px var(--mb-blue-soft)}
+body.marula .pf-v5-c-form-control>input,body.marula .pf-v5-c-form-control>select{font-family:var(--mb-body);font-size:15px;color:var(--mb-ink);padding:12px 14px;background:transparent;border:0;outline:0}
+body.marula .pf-v5-c-form-control.pf-m-error{border-color:var(--mb-red)}
+body.marula .pf-v5-c-input-group{gap:0}
+body.marula .pf-v5-c-input-group__item .pf-v5-c-button.pf-m-control{border:1px solid var(--mb-line-strong);border-left:0;border-radius:0 12px 12px 0;background:#fff;color:var(--mb-muted);min-width:48px}
+body.marula .pf-v5-c-input-group__item .pf-v5-c-button.pf-m-control::after{display:none}
+body.marula .pf-v5-c-input-group__item.pf-m-fill .pf-v5-c-form-control{border-radius:12px 0 0 12px}
+body.marula .pf-v5-c-helper-text__item-text.pf-m-error,body.marula .kc-feedback-text{color:var(--mb-red);font-weight:600;font-size:13px}
+body.marula .pf-v5-c-check__label{font-size:14px;color:var(--mb-ink-2)}
+body.marula .pf-v5-c-check__input{accent-color:var(--mb-blue)}
+body.marula .pf-v5-c-form__actions{margin:6px 0 0;padding:0}
+body.marula .pf-v5-c-button{font-family:var(--mb-display);font-weight:600;font-size:16px;border-radius:14px;padding:14px 16px;line-height:1.2}
+body.marula .pf-v5-c-button.pf-m-primary{--pf-v5-c-button--m-primary--BackgroundColor:var(--mb-blue);--pf-v5-c-button--m-primary--hover--BackgroundColor:var(--mb-blue-ink);
+  --pf-v5-c-button--m-primary--focus--BackgroundColor:var(--mb-blue-ink);background:var(--mb-blue);color:#fff;width:100%}
+body.marula .pf-v5-c-button.pf-m-primary:hover{background:var(--mb-blue-ink)}
+body.marula .pf-v5-c-button.pf-m-secondary{--pf-v5-c-button--after--BorderColor:transparent;background:#fff;color:var(--mb-ink);box-shadow:inset 0 0 0 1px var(--mb-line-strong)}
+body.marula .pf-v5-c-button.pf-m-secondary::after{display:none}
+body.marula .pf-v5-c-button.pf-m-link{color:var(--mb-blue-ink);font-size:14px;padding:4px 0}
+body.marula a{color:var(--mb-blue-ink);text-underline-offset:3px}
+body.marula .pf-v5-c-alert{border-radius:14px;border:0;box-shadow:none;padding:12px 14px;margin:0 0 14px;font-size:14px}
+body.marula .pf-v5-c-alert::before{display:none}
+body.marula .pf-v5-c-alert.pf-m-danger{background:var(--mb-red-soft)}
+body.marula .pf-v5-c-alert.pf-m-danger .pf-v5-c-alert__title,body.marula .pf-v5-c-alert.pf-m-danger .pf-v5-c-alert__icon{color:var(--mb-red)}
+body.marula .pf-v5-c-alert.pf-m-warning{background:var(--mb-amber-soft)}
+body.marula .pf-v5-c-alert.pf-m-warning .pf-v5-c-alert__title,body.marula .pf-v5-c-alert.pf-m-warning .pf-v5-c-alert__icon{color:var(--mb-amber)}
+body.marula .pf-v5-c-alert.pf-m-success{background:var(--mb-green-soft)}
+body.marula .pf-v5-c-alert.pf-m-success .pf-v5-c-alert__title,body.marula .pf-v5-c-alert.pf-m-success .pf-v5-c-alert__icon{color:var(--mb-green)}
+body.marula .pf-v5-c-alert.pf-m-info{background:var(--mb-blue-soft)}
+body.marula .pf-v5-c-alert.pf-m-info .pf-v5-c-alert__title,body.marula .pf-v5-c-alert.pf-m-info .pf-v5-c-alert__icon{color:var(--mb-blue-ink)}
+body.marula .pf-v5-c-alert__title{font-weight:600}
+body.marula #kc-info{margin-top:16px}
+body.marula .pf-v5-c-login__main-footer-band{border:0;background:var(--mb-mist);border-radius:12px;padding:12px;font-size:14px;text-align:center}
+body.marula .kc-login-tooltip .kc-tooltip-text{font-family:var(--mb-body)}
+body.marula #kc-attempted-username{font-weight:600}
+body.marula .pf-v5-c-login__main,body.marula .pf-v5-c-login__main-header{border-top:0}
+body.marula .pf-v5-c-form__actions{display:block;margin:6px 0 0!important}
+body.marula .pf-v5-c-form__actions>*{margin:0!important;width:100%}

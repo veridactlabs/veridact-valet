@@ -1,4 +1,6 @@
 {% extends "base.html" %}{% block title %}AI agents · {{ bank_name }}{% endblock %}
+{% block aside_title %}Every agent, in one place.{% endblock %}
+{% block aside_text %}See what each agent may do, what it has spent against its limit, and what is waiting for a decision. One tap pauses them all.{% endblock %}
 {% block body %}
 <div><h1>Your AI agents</h1><div class="sub">{{ grants|length }} connected · none can see your password · <a href="/app/connected-apps">Connected apps →</a></div></div>
 {% if pending %}<a class="banner" href="/app/approvals">{{ pending }} request{{ '' if pending == 1 else 's' }} waiting for your decision →</a>{% endif %}

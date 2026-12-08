@@ -1,13 +1,21 @@
 {% extends "base.html" %}{% block title %}Sign in · {{ bank_name }}{% endblock %}
+{% block aside_title %}{% if step_up %}A fresh sign-in before anything changes.{% else %}The bank stays in charge of sign-in.{% endif %}{% endblock %}
+{% block aside_text %}{% if step_up %}Giving an AI agent access, or approving one of its payments, always needs you to prove it's you again. The agent never sees how.{% else %}Customers sign in with the bank, never with the agent. No password, PIN or OTP is ever shared with an AI assistant.{% endif %}{% endblock %}
 {% block body %}
+<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+<span class="hello">{% if step_up %}Security check{% else %}Welcome back{% endif %}</span>
 <h1>{% if step_up %}Confirm it's you{% else %}Sign in{% endif %}</h1>
-{% if step_up %}<p class="sub">You're about to give or approve an AI agent's access, so Marula needs a fresh sign-in.</p>{% endif %}
-<p class="sub">In the real app this is your fingerprint or face. The demo customer is <b>thandi</b> with password <b>demo</b>.</p>
+{% if step_up %}<p class="sub" style="font-size:14px">You're about to give or approve an AI agent's access, so Marula needs a fresh sign-in.</p>{% endif %}
+</div>
+<div class="card" style="display:flex;gap:12px;align-items:center;background:var(--mist);border:0">
+<svg width="34" height="34" style="color:var(--blue);flex:none" aria-hidden="true"><use href="#fingerprint"/></svg>
+<p class="sub" style="font-size:13.5px">In the real app this is your fingerprint or face. The demo customer is <b style="color:var(--ink)">thandi</b> with password <b style="color:var(--ink)">demo</b>.</p>
+</div>
 {% if error %}<p class="err">{{ error }}</p>{% endif %}
-<form method="post" action="/login" style="display:flex;flex-direction:column;gap:12px">
+<form method="post" action="/login" style="display:flex;flex-direction:column;gap:14px">
 <input type="hidden" name="next" value="{{ next }}">
 <label class="f">Username<input type="text" name="username" autocomplete="username" value="thandi"></label>
 <label class="f">Password<input type="password" name="password" autocomplete="current-password"></label>
-<button class="btn" type="submit">Sign in</button>
+<button class="btn" type="submit" style="margin-top:4px">Sign in</button>
 </form>
 {% endblock %}

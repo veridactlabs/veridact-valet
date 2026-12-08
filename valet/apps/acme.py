@@ -70,19 +70,36 @@ def scenarios() -> dict[str, dict[str, Any]]:
     }
 
 
-PAGE = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Acme Budgeting</title><style>
-body{margin:0;background:#F4F2EE;font-family:system-ui,sans-serif;color:#1d1b19;font-size:15px}
-.wrap{max-width:980px;margin:0 auto;padding:24px;display:grid;grid-template-columns:1.1fr .9fr;gap:20px}
-h1{margin:0 0 4px;font-size:22px}.sub{color:#6b655e;font-size:13px}.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;border:1px solid #e6e1da}
-button{font:inherit;font-weight:600;border-radius:10px;padding:10px 12px;border:1px solid #d6cfc5;background:#fff;cursor:pointer;width:100%;text-align:left;margin:4px 0}
-button.p{background:#C2410C;color:#fff;border:0}.log div{padding:8px 10px;border-radius:8px;margin:4px 0;background:#F7F5F2}
-.ok{border-left:4px solid #15803d}.no{border-left:4px solid #b91c1c}.ev{border-left:4px solid #7c3aed}
-pre{white-space:pre-wrap;font-size:11px;background:#F7F5F2;padding:10px;border-radius:8px;max-height:280px;overflow:auto}
-.pill{font-size:12px;font-weight:700;border-radius:99px;padding:3px 9px;background:#eee}.Authorised{background:#dcfce7;color:#166534}
-.Revoked,.Rejected,.Expired{background:#fee2e2;color:#991b1b}.AwaitingAuthorisation{background:#fef3c7;color:#92400e}
-</style></head><body><div class="wrap"><div>
-<h1>◆ Acme Budgeting</h1><div class="sub">A fictional third-party app using Marula Bank's Consent Service through Keycloak</div><br>
+PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acme Budgeting</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Schibsted+Grotesk:wght@500;600;700;800&display=swap"><style>
+/* Acme Budgeting (fictional third-party app): Veridact type and layout, in Acme's own teal. */
+:root{--ink:#0B2226;--ink-2:#2C4246;--muted:#587074;--line:#DCE8E8;--mist:#F2F7F7;--teal:#0F7C83;--teal-ink:#0A646A;--teal-soft:#E2F2F2;
+  --green:#0E8A60;--green-soft:#E3F5EE;--amber:#A4560B;--amber-soft:#FBF0E2;--red:#BF3F2B;--red-soft:#FBEAE6;--violet:#5B3FD6;--violet-soft:#EEEAFD;
+  --font-display:"Schibsted Grotesk","Segoe UI",system-ui,sans-serif;--font-body:"Hanken Grotesk","Segoe UI",system-ui,sans-serif;--font-mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--mist);font-family:var(--font-body);color:var(--ink);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.bar{background:#fff;border-bottom:1px solid var(--line)}.bar .in{max-width:1080px;margin:0 auto;padding:16px 24px;display:flex;align-items:center;gap:12px}
+.lg{width:36px;height:36px;border-radius:10px;background:var(--teal);display:grid;place-items:center;flex:none}.lg svg{width:20px;height:20px}
+.bar b{font-family:var(--font-display);font-size:18px;letter-spacing:-.01em}
+.wrap{max-width:1080px;margin:0 auto;padding:24px;display:grid;grid-template-columns:1.1fr .9fr;gap:20px}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}}
+h1{margin:0 0 4px;font-family:var(--font-display);font-size:26px;letter-spacing:-.015em}.sub{color:var(--muted);font-size:13.5px}
+.card{background:#fff;border-radius:16px;padding:16px 18px;margin-bottom:16px;border:1px solid var(--line)}
+.card>b{font-family:var(--font-display);font-size:15px;display:block;margin-bottom:6px}
+form{margin:0}
+button{font:inherit;font-weight:600;font-size:14.5px;border-radius:12px;padding:11px 14px;border:1px solid #CFE0E0;background:#fff;color:var(--ink);cursor:pointer;width:100%;text-align:left;margin:4px 0;transition:background .15s,border-color .15s}
+button:hover{background:var(--teal-soft);border-color:#B3D6D6}
+button.p{background:var(--teal);color:#fff;border:0;font-family:var(--font-display)}button.p:hover{background:var(--teal-ink)}
+.log div{padding:9px 12px;border-radius:10px;margin:6px 0;background:var(--mist);font-size:14px}
+.ok{box-shadow:inset 3px 0 0 var(--green)}.no{box-shadow:inset 3px 0 0 var(--red);background:var(--red-soft)!important}.ev{box-shadow:inset 3px 0 0 var(--violet);font-family:var(--font-mono);font-size:12px!important}
+pre{white-space:pre-wrap;font-family:var(--font-mono);font-size:11.5px;background:var(--mist);padding:12px;border-radius:10px;max-height:300px;overflow:auto;margin:8px 0 0}
+.pill{font-family:var(--font-display);font-size:12px;font-weight:600;border-radius:99px;padding:3px 10px;background:#EEF2F2;margin-left:6px}.Authorised{background:var(--green-soft);color:var(--green)}
+.Revoked,.Rejected,.Expired{background:var(--red-soft);color:var(--red)}.AwaitingAuthorisation{background:var(--amber-soft);color:var(--amber)}
+.foot{max-width:1080px;margin:0 auto;padding:0 24px 32px;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}.foot svg{width:16px;height:16px}
+</style></head><body>
+<div class="bar"><div class="in"><span class="lg" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 15l4.5-5 3.5 3 6-7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Acme Budgeting</b></div></div>
+<div class="wrap"><div>
+<h1>Your money, sorted</h1><div class="sub">A fictional third-party app using Marula Bank's Consent Service through Keycloak</div><br>
 <div class="card"><b>Connect</b>{% for k, s in scenarios.items() %}<form method="post" action="/connect/{{ k }}"><button class="p">{{ s.label }}</button></form>{% endfor %}</div>
 <div class="card"><b>Use the access</b>
 <form method="post" action="/do/accounts"><button>Read accounts and balances</button></form>
@@ -95,6 +112,7 @@ pre{white-space:pre-wrap;font-size:11px;background:#F7F5F2;padding:10px;border-r
 {% if consent %}<pre>{{ consent_json }}</pre>{% else %}<div class="sub">None yet</div>{% endif %}</div>
 <div class="card log"><b>Signed events from the bank</b> <span class="sub">(webhook, RFC 8417, signature checked)</span><div id="events">
 {% for e in events|reverse %}<div class="ev">{{ e }}</div>{% else %}<div class="sub">None yet</div>{% endfor %}</div></div></div></div>
+<div class="foot"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2457F5"/><path d="M9 16.5l4.5 4.5L23 11" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Access to Marula Bank is protected by Veridact Valet. Fictional app, demo data only.</div>
 <script>let n={{ events|length }};setInterval(async()=>{try{const r=await fetch('/events.json');const j=await r.json();if(j.count!==n){location.reload()}}catch(e){}},1500)</script>
 </body></html>"""
 

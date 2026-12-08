@@ -1,7 +1,9 @@
 {% extends "base.html" %}{% block title %}Approve access · {{ bank_name }}{% endblock %}
+{% block aside_title %}One consent model for every app.{% endblock %}
+{% block aside_text %}Budgeting apps, AI assistants and partners all ask the same way, and every consent lands in the same place, where the customer can see it and stop it.{% endblock %}
 {% block body %}
-<h1>{{ client.name }} wants access</h1>
-<div class="card agentrow"><span class="av" style="background:var(--brand)">{{ client.name[0] }}</span><div><b>{{ client.name }}</b><div class="sub">{{ client.legal_entity }}</div>
+<div style="display:flex;flex-direction:column;gap:8px"><h1>{{ client.name }} wants access</h1><span class="valet"><svg aria-hidden="true"><use href="#veridact"/></svg>Protected by Valet</span></div>
+<div class="card agentrow"><span class="av" style="background:#0F7C83">{{ client.name[0] }}</span><div><b>{{ client.name }}</b><div class="sub">{{ client.legal_entity }}</div>
 {% if consent.actor %}<div class="sub">Acting through <b>{{ consent.actor.display_name or consent.actor.id }}</b> ({{ consent.actor.type|replace('_', ' ') }})</div>{% endif %}</div></div>
 <div class="card"><b>What you are agreeing to</b><p style="margin:6px 0 0">{{ summary }}</p></div>
 <form method="post" action="/handoff/decision" style="display:flex;flex-direction:column;gap:10px">
@@ -11,7 +13,7 @@
 <label class="opt"><input type="{{ 'radio' if pays else 'checkbox' }}" name="account" value="{{ a.id }}" {% if loop.first %}checked{% endif %}><span><b>{{ a.name }}</b> {{ a.number }}</span></label>
 {% endfor %}
 <div class="never"><b>{{ client.name }} can never</b><br>See your password or PIN · do anything not listed above · keep access after it expires or after you stop it. Consent reference <span class="mono">{{ consent.id }}</span>.</div>
-<button class="btn" type="submit" name="decision" value="allow">Approve with fingerprint</button>
+<button class="btn" type="submit" name="decision" value="allow"><svg class="fp" aria-hidden="true"><use href="#fingerprint"/></svg>Approve with fingerprint</button>
 <button class="btn ghost" type="submit" name="decision" value="deny">Decline</button>
 <p class="note">You can stop this at any time under Connected apps.</p>
 </form>
