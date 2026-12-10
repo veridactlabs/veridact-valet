@@ -13,6 +13,7 @@ from ..decision.service import DecisionService
 from . import api, authz, consents, grants, handoff, mcp, openbanking, poppy, web
 from .config import BankConfig
 from .context import Bank, OAuthError
+from ..common.agent_claims import current_agent
 from .idjag import current_user
 from .registry import DEFAULT_TRUST, write_trust_file
 
@@ -42,9 +43,11 @@ def create_app(cfg: BankConfig | None = None, bank: Bank | None = None) -> FastA
     async def employee_context(request: Request, call_next):
         # A holder the API fills once it has verified a token naming a business customer's employee (idjag.py).
         reset = current_user.set({})
+        reset_agent = current_agent.set({})    # the agent's actor chain and reported model (agent_claims.py)
         try:
             return await call_next(request)
         finally:
+            current_agent.reset(reset_agent)
             current_user.reset(reset)
 
     @app.exception_handler(OAuthError)

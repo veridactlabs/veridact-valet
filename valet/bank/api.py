@@ -15,6 +15,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
+from ..common.agent_claims import MODEL_HEADER, current_agent, receipt_fields
 from ..common.crypto import digest
 from ..common.dpop import DPoPError, check_proof
 from ..common.money import to_cents, to_str
@@ -100,6 +101,9 @@ def router(bank: Bank) -> APIRouter:
             if grant["jkt"] != jkt:
                 raise OAuthError("invalid_token", "token is bound to a different key from this grant", 401)
         caller = Caller(claims, grant)
+        if (agent := current_agent.get()) is not None:
+            # Every receipt for this request names the actor chain and the model the agent reports (agent_claims.py).
+            agent.update(receipt_fields(act, request.headers.get(MODEL_HEADER)))
         user = claims.get("valet_user") if claims.get("iss") == bank.cfg.issuer and not claims.get("external") else None
         holder = current_user.get()
         if user and holder is not None:

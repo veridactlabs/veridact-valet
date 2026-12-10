@@ -252,3 +252,28 @@ def test_an_existing_trust_file_gains_new_default_agents_but_keeps_the_banks_edi
     add_missing_trust(tmp_path)
     trust = json.loads((tmp_path / "trust.json").read_text())
     assert trust["claude"]["operator"] == "edited by the bank" and trust["chatgpt"]["platform"] is True
+
+
+def test_gateway_receipts_name_the_actor_chain_and_the_model_the_assistant_reports():
+    async def t():
+        w = World()
+        now = int(time.time())
+        token = w.idp.sign({"iss": w.idp.issuer, "aud": RESOURCE, "azp": "claude", "sub": "u-1", "iat": now,
+                            "exp": now + 300, "valet_grant": w.grant["id"], "scope": "openid",
+                            "act": {"sub": "claude", "act": {"sub": "research-subagent"}}}, typ="at+jwt")
+        params = {"name": "pay_existing_payee", "_meta": {"net.veridact/agent-model": "claude-opus-5-5"},
+                  "arguments": dict(payee_id="ben_water", from_account_id="acc_4821", amount="640.00",
+                                    reason="Water bill", idempotency_key="water-meta-01")}
+        held = json.loads((await w.rpc("tools/call", params, token=token)).json()["result"]["content"][0]["text"])
+        assert held["outcome"] == "APPROVAL_REQUIRED"
+        await w.h.login()
+        await w.h.decide(held["payment_ref"], approve=True)
+        assert (await w.tool("get_payment_status", payment_ref=held["payment_ref"]))["outcome"] == "APPROVED"
+        mine = [r for r in w.h.bank.receipts.for_grant(w.grant["id"])
+                if r["action"] in ("payment", "mcp:pay_existing_payee")]
+        # the held decision, and the payment the customer's approval released later, outside the assistant's call
+        assert {(r["action"], r["outcome"]) for r in mine} == {("mcp:pay_existing_payee", "held"), ("payment", "allowed")}
+        for r in mine:
+            assert r["act_chain"] == [{"sub": "claude"}, {"sub": "research-subagent"}]
+            assert r["agent_asserted"] == {"model": "claude-opus-5-5"}
+    run(t())

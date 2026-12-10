@@ -38,6 +38,7 @@ from ..bank import levels as L
 from ..bank import mandate
 from ..bank.authz import payment_detail
 from ..bank.registry import RegistryUnavailable
+from ..common.agent_claims import receipt_fields
 from ..common.crypto import digest, random_id
 from ..common.money import CURRENCY, to_cents, to_str
 
@@ -294,12 +295,14 @@ class DecisionService:
                         intent = self.bank.payments.create(
                             grant, key, request_digest, detail, cents, "approval_required", "approval",
                             reason=words.get(why_code, check.text), expires=now + max(cfg.approval_ttl, 600),
-                            channel=channel, reason_code=why_code, instruction=reason)
+                            channel=channel, reason_code=why_code, instruction=reason,
+                            agent_claims=receipt_fields(ctx.get("act"), ctx.get("agent_model")))
                         result = ("approval", intent)
                 else:
                     refusal = None
                     intent = self.bank.payments.create(grant, key, request_digest, detail, cents, "reserved", "grant",
-                                                       expires=now + 600, channel=channel, instruction=reason)
+                                                       expires=now + 600, channel=channel, instruction=reason,
+                                                       agent_claims=receipt_fields(ctx.get("act"), ctx.get("agent_model")))
                     result = ("reserved", intent)
         if refusal:
             raise refuse(*refusal)
@@ -545,6 +548,8 @@ class DecisionService:
             fields["reason"] = reason
         if ctx.get("act"):
             fields["act"] = ctx["act"]                    # RFC 8693: the agent acting for the customer
+        # The actor chain, current actor first, and the model the agent reports: recorded, never used to decide.
+        fields.update(receipt_fields(ctx.get("act"), ctx.get("agent_model")))
         v = ctx.get("veridact") or {}
         if v:                                            # what Veridact said when the decision was made
             fields["veridact"] = {k: v.get(k) for k in ("entry", "operator", "status", "max_level") if v.get(k)}

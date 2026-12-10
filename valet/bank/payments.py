@@ -37,6 +37,7 @@ from typing import Any, Callable
 
 from ..common.crypto import random_id
 from ..common.money import CURRENCY, to_str
+from ..common.agent_claims import current_agent
 from .core import CoreBanking, CoreResult, CoreUnavailable, PaymentInstruction
 from .receipts import Receipts
 from .store import Store, month_key
@@ -45,7 +46,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS payment_intents (id TEXT PRIMARY KEY, grant_id TEXT, client_id TEXT, idem_key TEXT,
     request_digest TEXT, detail TEXT, amount INTEGER, month TEXT, status TEXT, basis TEXT, approval TEXT, reason TEXT,
     bank_payment_id TEXT, outcome TEXT, created REAL, updated REAL, expires REAL, channel TEXT DEFAULT 'api',
-    mandate_version INTEGER DEFAULT 1, escalated REAL, reason_code TEXT, instruction TEXT);
+    mandate_version INTEGER DEFAULT 1, escalated REAL, reason_code TEXT, instruction TEXT, agent_claims TEXT);
 DROP INDEX IF EXISTS payment_intents_idem;
 CREATE UNIQUE INDEX IF NOT EXISTS payment_intents_grant_key ON payment_intents (grant_id, idem_key);
 CREATE INDEX IF NOT EXISTS payment_intents_held ON payment_intents (grant_id, month, status);
@@ -70,7 +71,8 @@ class Payments:
         store.db.executescript(SCHEMA)
         cols = {c["name"] for c in store.db.execute("PRAGMA table_info(payment_intents)")}
         for col, ddl in (("channel", "TEXT DEFAULT 'api'"), ("mandate_version", "INTEGER DEFAULT 1"),
-                         ("escalated", "REAL"), ("reason_code", "TEXT"), ("instruction", "TEXT")):                 # databases from earlier versions
+                         ("escalated", "REAL"), ("reason_code", "TEXT"), ("instruction", "TEXT"),
+                         ("agent_claims", "TEXT")):                 # databases from earlier versions
             if col not in cols:
                 store.db.execute(f"ALTER TABLE payment_intents ADD COLUMN {col} {ddl}")
 
@@ -95,6 +97,7 @@ class Payments:
         i = dict(row)
         i["detail"] = json.loads(i["detail"])
         i["outcome"] = json.loads(i["outcome"]) if i["outcome"] else None
+        i["agent_claims"] = json.loads(i["agent_claims"]) if i.get("agent_claims") else {}
         return i
 
     def reserved(self, grant_id: str, month: str | None = None) -> int:
@@ -107,16 +110,20 @@ class Payments:
     def create(self, grant: dict[str, Any], key: str, request_digest: str, detail: dict[str, Any], cents: int,
                status: str, basis: str, reason: str | None = None, expires: float | None = None,
                approval: str | None = None, channel: str = "api", reason_code: str | None = None,
-               instruction: str | None = None) -> dict[str, Any]:
+               instruction: str | None = None, agent_claims: dict[str, Any] | None = None) -> dict[str, Any]:
         """`reason_code` is the profile reason a payment was held for approval (mandate.REASONS); `instruction` is
-        the agent's own account of what it was asked to do, kept as agent-supplied and outside the receipt chain."""
+        the agent's own account of what it was asked to do, kept as agent-supplied and outside the receipt chain.
+        `agent_claims` (actor chain, reported model: agent_claims.py) defaults to the current request's, and is kept
+        so the receipts written later, when the bank answers or the customer approves, still name them."""
+        if agent_claims is None:
+            agent_claims = current_agent.get() or {}
         iid, now = random_id("pi", 12), time.time()
         self.store.x("INSERT INTO payment_intents (id, grant_id, client_id, idem_key, request_digest, detail, amount, "
                      "month, status, basis, approval, reason, created, updated, expires, channel, mandate_version, "
-                     "reason_code, instruction) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", iid, grant["id"],
+                     "reason_code, instruction, agent_claims) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", iid, grant["id"],
                      grant["client_id"], key, request_digest, json.dumps(detail), cents, month_key(), status, basis,
                      approval, reason, now, now, expires, channel, grant.get("version") or 1, reason_code,
-                     instruction or None)
+                     instruction or None, json.dumps(agent_claims) if agent_claims else None)
         return self.get(iid)
 
     def link_approval(self, grant_id: str, request_digest: str, approval_id: str) -> str | None:
@@ -355,6 +362,7 @@ class Payments:
             fields["reason_code"] = intent["reason_code"]          # why it needed the customer's approval
         if intent.get("instruction"):
             fields["agent_supplied_instruction"] = intent["instruction"]
+        fields.update(intent.get("agent_claims") or {})              # as recorded when the agent asked
         return self.receipts.append(grant_id=grant["id"], agent=grant["client_id"], customer=grant["customer"],
                                     action="payment", outcome=outcome,
                                     basis=intent["basis"] if outcome == "allowed" else ("refused" if outcome == "failed" else intent["basis"]),
