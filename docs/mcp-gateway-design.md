@@ -1,6 +1,6 @@
 # Veridact Valet: MCP Gateway & AI Assistant Connectors – Design
 
-Draft v0.7 · 23 November 2026 · Pilot built: `valet/bank/mcp.py` is a **reference example** of a bank MCP server, built against Keycloak (see the README), for Claude and (v0.7) ChatGPT. PingFederate, Copilot and Gemini remain design. v0.4 added the two-lane model and Veridact known-assistant entries. v0.5 makes Valet and Veridact **sidecars**: the bank owns the MCP server, and Valet is the decision service it asks ([Decision service](decision-service.md)). **v0.6 builds that:** the MCP server asks the decision service before every call (over HTTP in the demo stack), checks Claude's Veridact known-assistant entry and status list itself, and Keycloak's tokens carry an RFC 8693 `act` claim.
+Draft v0.8 · 10 December 2026 · v0.8 records that Valet's own authorization server does not issue tokens to public MCP clients ([Out of scope](#out-of-scope-valet-issuing-tokens-to-public-mcp-clients)). Pilot built: `valet/bank/mcp.py` is a **reference example** of a bank MCP server, built against Keycloak (see the README), for Claude and (v0.7) ChatGPT. PingFederate, Copilot and Gemini remain design. v0.4 added the two-lane model and Veridact known-assistant entries. v0.5 makes Valet and Veridact **sidecars**: the bank owns the MCP server, and Valet is the decision service it asks ([Decision service](decision-service.md)). **v0.6 builds that:** the MCP server asks the decision service before every call (over HTTP in the demo stack), checks Claude's Veridact known-assistant entry and status list itself, and Keycloak's tokens carry an RFC 8693 `act` claim.
 
 ## Summary
 
@@ -13,6 +13,7 @@ Key decisions:
 - **One policy decision per call.** The bank issues both account access and the agent mandate, so the gateway enforces a single intersection, not two separate grants.
 - **Bearer tokens are accepted, but made boring to steal.** Claude and ChatGPT cannot send DPoP today. Short-lived, audience-bound tokens, confidential clients and in-app payment approval cap what a stolen token can do.
 - **Mandate ceilings follow token assurance.** Bearer clients get read-only plus approve-every-payment; DPoP-bound or Veridact-verified agents can earn higher limits.
+- **Valet issues tokens only to agents it can verify.** Public MCP clients (no client authentication, bearer tokens) connect through the bank's own authorization server, never Valet's. Valet still decides every call they make ([Out of scope](#out-of-scope-valet-issuing-tokens-to-public-mcp-clients)).
 - **Small pilot surface.** Four read tools and one capped payment tool to existing payees. No beneficiary management in v1.
 
 The gateway is how agents connect. The product is still mandates, enforcement and evidence.
@@ -147,6 +148,36 @@ One gateway serves every assistant, because Claude, ChatGPT, Copilot Studio and 
 7. The gateway signs a receipt and returns only the permitted data.
 
 **One grant, not two.** Aggregator designs enforce two grants: bank consent to the app, then app delegation to the agent. In Valet the bank issues both, so the effective permission is one policy decision at one enforcement point. That is simpler to build and easier for a customer to understand.
+
+## Out of scope: Valet issuing tokens to public MCP clients
+
+**Decided 10 December 2026.** Valet's own authorization server issues tokens only to agents it can verify. It does not offer a profile for public MCP clients, and it will not add one as a third lane.
+
+> **Valet issues tokens only to agents it can verify:** a private key (`private_key_jwt`), sender-constrained tokens (DPoP), and an approved domain or a Veridact credential. General-purpose assistants connect through the bank's own authorization server, and Valet decides every call they make.
+
+**What this means in practice**
+
+| Client | Who issues its tokens | Valet's role |
+| --- | --- | --- |
+| Lane B agent: CIMD on an approved domain or Veridact-verified, `private_key_jwt`, PAR, DPoP | Valet's authorization server | Issues the token, decides every call, writes the receipt |
+| Lane A assistant (Claude, ChatGPT, Copilot, Gemini) on a client the bank registered | The bank's authorization server (PingFederate, Keycloak) | Consent screen and mandate; decides every call; receipt |
+| Enterprise agent with an ID-JAG from a company's IdP | Valet's authorization server (jwt-bearer grant) | The same as Lane B, under the company's standing mandate ([ID-JAG](idjag.md)) |
+| Public MCP client: `token_endpoint_auth_method: none`, PKCE only, bearer tokens, any domain | **Not Valet.** Only through the bank's authorization server, if the bank chooses to admit it there | Decides every call it makes through the bank's MCP server |
+
+**Why**
+
+- **A weaker tier would be Valet's own.** Tokens Valet signs carry Valet's assurance. Issuing them to clients that can't prove who they are, or hold their key, would make Valet's strictness optional, and that strictness is the product.
+- **The lane already exists.** The MCP authorization spec lets an MCP server name any authorization server in its protected resource metadata. The bank's identity platform already plays that role for Lane A, so public clients are served without Valet weakening anything.
+- **The money stays governed either way.** Whoever issues the token, the bank's MCP server asks Valet on every call, and bearer clients stay on the bearer tier: read-only, or every payment approved in the bank app ([Assurance-tiered mandates](#assurance-tiered-mandates)).
+
+**What we still do**
+
+- Accept the `resource` parameter (RFC 8707) for the MCP server's resource URI at Valet's token endpoint, so tokens for verified agents can be audience-bound to it. This tightens, rather than loosens, what Valet issues. To do.
+- Take part in OpenID Foundation MCP interop testing (AI Identity Management Community Group) on the flows Valet's profile supports: CIMD with `private_key_jwt` clients, and Enterprise-Managed Authorization (ID-JAG) with Valet as the resource authorization server. Test the MCP OAuth flow with the reference MCP server and the bank's authorization server. Counterparts that only run public clients won't pair with Valet's authorization server. That is expected.
+
+**What to tell a bank that asks "does your authorization server support MCP public clients?"** *Your authorization server does; Valet governs what they can do.* Valet's authorization server is for agents the bank can verify.
+
+**When to revisit:** if a pilot bank cannot admit public MCP clients on its own identity platform and asks Valet to, or if the mainstream assistants adopt DPoP and `private_key_jwt`, which would let them qualify for Lane B as they are.
 
 ## Consent and delegation
 

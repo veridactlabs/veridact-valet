@@ -201,3 +201,7 @@ A test in the suite fails if a reason is added to `mandate.REASONS` without its 
 4. security and privacy considerations, including POPIA and GDPR erasure.
 
 Present it at an OAuth working group interim or IETF meeting alongside the transaction-challenge authors, with Valet as the running code, and ask for adoption rather than starting a new effort. Before submitting: settle the type names (drop the `valet_` prefix in favour of neutral names), get legal advice on the IETF IPR declaration, and line up at least one bank or vendor co-author. Until then, in pitches, say *"aligned with emerging OAuth agent standards"*, not "built on" them.
+
+## 9. Out of scope
+
+**Tokens for public clients (decided 10 December 2026).** A Valet authorization server issues tokens only to agents it can verify: `private_key_jwt` client authentication, DPoP-bound tokens, and a Client ID Metadata Document on a domain the bank approved or a Veridact credential. Clients that authenticate with `none` or a shared secret, and clients that can't send DPoP, are refused (`invalid_client`, `invalid_request`). Such clients, including mainstream assistants such as Claude and ChatGPT, connect through the bank's own authorization server; the bank's MCP server or API still asks Valet on every call, under the rules of this profile ([MCP gateway design](mcp-gateway-design.md#out-of-scope-valet-issuing-tokens-to-public-mcp-clients)).
