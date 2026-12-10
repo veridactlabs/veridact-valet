@@ -37,6 +37,7 @@ import jwt
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 
+from ..common.agent_claims import MODEL_HEADER, MODEL_META, reported_model
 from ..common.dpop import DPoPError, check_proof
 from ..common.money import rand, to_cents, to_str
 from ..decision.client import Decisions, DecisionConflict, DecisionUnavailable, NotFound
@@ -243,6 +244,8 @@ def router(bank: Bank) -> APIRouter:
                "resource": project(m.get("resource", {}), tok, args),
                "context": {**project(TOKEN_CONTEXT, tok, args), **project(m.get("context", {}), tok, args),
                            "token_tier": tok["tier"], "channel": "mcp", **extra}}
+        if tok.get("agent_model"):
+            req["context"]["agent_model"] = tok["agent_model"]      # the agent's words (agent_claims.py)
         v = veridact(tok["client_id"])
         if v is not None:
             req["context"]["veridact"] = v
@@ -477,6 +480,11 @@ def router(bank: Bank) -> APIRouter:
                 name, args = params.get("name", ""), params.get("arguments") or {}
                 if not isinstance(args, dict):
                     return rpc_error(mid, -32602, "arguments must be an object")
+                meta = params.get("_meta") if isinstance(params.get("_meta"), dict) else {}
+                # The model the assistant says it runs on: recorded on the receipt, never used to decide.
+                model = reported_model(meta.get(MODEL_META)) or reported_model(request.headers.get(MODEL_HEADER))
+                if model:
+                    tok = {**tok, "agent_model": model}
                 try:
                     out = await call_tool(name, args, tok)
                 except Refused as e:

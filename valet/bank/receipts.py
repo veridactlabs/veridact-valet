@@ -11,6 +11,10 @@ is never written into the chained record. The record holds a salted hash
 (`personal: {field: "sha256:..."}`); the value and its salt sit in `receipt_personal`, which the bank can erase
 (`erase_personal`) without breaking the chain. Anyone given the value and salt can check it against the receipt.
 Payee names and account numbers in `detail` are still in the record: moving them out is the next step (design §8).
+
+The agent's own claims. A receipt written while handling an agent's request also names the token's RFC 8693 actor
+chain (`act_chain`) and the model the agent says it runs on (`agent_asserted.model`), from valet/common/agent_claims.py.
+Both are in the chain; neither is personal data, and neither is ever used to decide.
 """
 from __future__ import annotations
 
@@ -21,6 +25,7 @@ from typing import Any
 
 import jwt
 
+from ..common.agent_claims import current_agent
 from ..common.crypto import Key, digest, verify
 from ..common.poppy import current_session
 from ..common.signers import jws_kid
@@ -63,6 +68,10 @@ class Receipts:
             # chain; who the employee is stays outside it, as personal data the bank can erase.
             fields["instructing_user"] = user["sub"]
             fields["instructing_user_issuer"] = user["iss"]
+        if (agent := current_agent.get()):
+            # The token's actor chain and what the agent says it runs on (agent_claims.py). Recorded, never trusted.
+            for k, v in agent.items():
+                fields.setdefault(k, v)
         if self.policy is not None and "policy" not in fields:
             fields["policy"] = self.policy.ref       # the bank's rules in force, besides the customer's mandate
         personal = {k: str(fields.pop(k)) for k in PERSONAL_FIELDS if fields.get(k)}

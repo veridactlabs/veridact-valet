@@ -145,6 +145,7 @@ Every decision writes a receipt: allowed, refused, held for approval, declined b
  "channel": "api", "intent_evidence": "customer_confirmed",
  "mandate": {"id": "g_3fa8…", "version": 1},
  "policy": {"version": "CHG-2026-1182", "hash": "sha256:4be0…"},
+ "act_chain": [{"sub": "kaya"}], "agent_asserted": {"model": "kaya-planner-2026.11"},
  "personal": {"intent": "sha256:…", "agent_supplied_instruction": "sha256:…"}}
 ```
 
@@ -160,8 +161,12 @@ Every decision writes a receipt: allowed, refused, held for approval, declined b
 | `policy` | The bank's policy reference and the hash of the policy document in force | Built |
 | `personal.intent` | Salted hash of the mandate's purpose | Built |
 | `personal.agent_supplied_instruction` | Salted hash of what the agent says it was asked to do, labelled as the agent's words. Never trusted, never used to decide | Built |
+| `act_chain` | The access token's RFC 8693 actor chain: the current actor first, then each prior actor from nested `act` claims (`sub`, and `iss` if given), for example an orchestrating agent and the sub-agent that called. The token's issuer asserted it; the bank checks only that the current actor is the client the token was issued to. Cut at 10 hops, with `act_chain_truncated: true`. Never used to decide | Built |
+| `agent_asserted.model` | The model the agent says it runs on, labelled as the agent's words: the `Valet-Agent-Model` request header on the API, or `_meta["net.veridact/agent-model"]` on an MCP `tools/call`. A value that isn't an identifier (letters, digits and `._:/@+-`, up to 100 characters) is dropped, not refused. Never trusted, never used to decide | Built |
 | `instructing_user_issuer`, `personal.instructing_user` | For a business customer's agent using an ID-JAG: the company IdP that asserted the employee, and a salted hash of who they are ([ID-JAG](idjag.md)) | Built |
 | `detail` | Payee name, account, amount and reference | Built (still inside the chain) |
+
+**The agent's own claims.** `act_chain` and `agent_asserted` are recorded on every receipt written while the bank handles the agent's request, and on the payment intent, so the receipts written later (the customer's approval, the bank's answer) still name them. They answer an auditor's questions (which agent, acting for which other agent, on which model) without trusting the agent for anything. Neither is personal data, so both stay in the chain. A Veridact credential that attests the model is a future, stronger source; until then the model is only ever what the agent said.
 
 **Personal data outside the chain (POPIA).** Free text that can identify a person or describe their affairs is never written into the chained record. That covers the purpose, the agent's instruction and, for business customers, the employee who instructed the agent. The record holds a salted hash. The value and its salt are kept in a separate table, `receipt_personal`, that the bank can erase for a grant (`erase_personal`) without breaking the chain. A dispute can check a disclosed value against the chained hash with its salt (`personal(seq)`). Evidence packs (Technical design §8.3) carry the hashes, not the values.
 
